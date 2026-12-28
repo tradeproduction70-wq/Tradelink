@@ -15,8 +15,8 @@ console_command = '/code/manage.py shell'
   PORT = '8000'
 
 [processes]
-  app = 'gunicorn --bind :8000 --workers 2 --worker-class uvicorn.workers.UvicornWorker technicians.asgi'
-  celery = 'celery -A technicians worker --loglevel=INFO'
+  app = 'gunicorn --bind :8000 --workers 1 --worker-class uvicorn.workers.UvicornWorker technicians.asgi'
+  celery = 'celery -A technicians worker --loglevel=INFO --pool=solo --concurrency=1'
 
 [http_service]
   internal_port = 8000
