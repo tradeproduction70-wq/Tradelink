@@ -233,12 +233,11 @@ if DEBUG:
 else:
     DATABASE_URL = os.environ.get('DATABASE_URL')
     if DATABASE_URL:
-        _db_conn_max_age = int(os.environ.get('DB_CONN_MAX_AGE', 0))
         DATABASES = {
             'default': dj_database_url.config(
                 default=DATABASE_URL,
-                conn_max_age=_db_conn_max_age,
-                conn_health_checks=bool(_db_conn_max_age),
+                conn_max_age=600,
+                conn_health_checks=True,
                 ssl_require=True,
             )
         }
