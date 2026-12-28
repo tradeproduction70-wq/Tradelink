@@ -1,9 +1,9 @@
-# fly.toml app configuration file generated for tradelink-ywaawq on 2026-12-27T23:27:01Z
+# fly.toml app configuration file generated for tradelink-5ksvug on 2026-12-28T23:38:37Z
 #
 # See https://docs.fly.io/reference/configuration for information about how to use this file.
 #
 
-app = 'tradelink-ywaawq'
+app = 'tradelink-5ksvug'
 primary_region = 'iad'
 console_command = '/code/manage.py shell'
 
@@ -15,8 +15,8 @@ console_command = '/code/manage.py shell'
   PORT = '8000'
 
 [processes]
-  app = 'gunicorn --bind :8000 --workers 1 --worker-class uvicorn.workers.UvicornWorker technicians.asgi'
-  celery = 'celery -A technicians worker --loglevel=INFO --pool=solo --concurrency=1'
+  app = 'gunicorn --bind :8000 --workers 2 --worker-class uvicorn.workers.UvicornWorker technicians.asgi'
+  celery = 'celery -A technicians worker --loglevel=INFO'
 
 [http_service]
   internal_port = 8000
