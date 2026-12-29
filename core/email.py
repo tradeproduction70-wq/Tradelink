@@ -138,20 +138,26 @@ def _send_via_resend(
     subject: str,
     to: list[str],
     sender: str,
-    html_content: str,
-    text_content: str,
+    html_content: str | None = None,
+    text_content: str | None = None,
     headers: dict[str, str] | None = None,
+    cc: list[str] | None = None,
+    bcc: list[str] | None = None,
+    reply_to: list[str] | None = None,
+    raise_on_error: bool = False,
 ) -> bool:
     """Production path: Resend HTTP API (port 443 — bypasses all SMTP blocks)."""
     import resend
 
     api_key = getattr(settings, 'RESEND_API_KEY', '')
     if not api_key:
-        logger.error(
-            "RESEND_API_KEY is not set — cannot send email to %s. "
-            "Add it to your production environment variables.",
-            to,
+        msg = (
+            f"RESEND_API_KEY is not set — cannot send email to {to}. "
+            "Add it to your production environment variables."
         )
+        logger.error(msg)
+        if raise_on_error:
+            raise RuntimeError(msg)
         return False
 
     resend.api_key = api_key
@@ -161,9 +167,17 @@ def _send_via_resend(
             "from":    sender,
             "to":      to,
             "subject": subject,
-            "html":    html_content,
-            "text":    text_content,
         }
+        if html_content:
+            params["html"] = html_content
+        if text_content is not None:
+            params["text"] = text_content
+        if cc:
+            params["cc"] = cc
+        if bcc:
+            params["bcc"] = bcc
+        if reply_to:
+            params["reply_to"] = reply_to
         if headers:
             params["headers"] = headers
         response = resend.Emails.send(params)
@@ -176,4 +190,6 @@ def _send_via_resend(
 
     except Exception as exc:
         logger.exception("Resend API send failed to %s: %s", to, exc)
+        if raise_on_error:
+            raise
         return False

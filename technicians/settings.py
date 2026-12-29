@@ -657,7 +657,11 @@ WHATSAPP_API_VERSION     = 'v19.0'
 # ==================================
 
 RESEND_API_KEY     = os.environ.get('RESEND_API_KEY', '')
-DEFAULT_FROM_EMAIL = os.environ.get('EMAIL_FROM', 'TradeLink NG <noreply@tradelink.ng>')
+DEFAULT_FROM_EMAIL = (
+    os.environ.get('EMAIL_FROM')
+    or os.environ.get('DEFAULT_FROM_EMAIL')
+    or 'TradeLink NG <noreply@tradelinkng.com.ng>'
+)
 
 if DEBUG:
     # -- Development: Gmail SMTP ------------------------------------------------
@@ -674,7 +678,7 @@ else:
     # Django's EMAIL_BACKEND is intentionally NOT set here; all email in
     # production must go through the send_email() helper in core/email.py
     # which calls the Resend SDK directly over HTTPS.
-    EMAIL_BACKEND = 'django.core.mail.backends.dummy.EmailBackend'  # safety net � blocks accidental SMTP fallback
+    EMAIL_BACKEND = 'core.email_backend.ResendEmailBackend'  # safety net � blocks accidental SMTP fallback
 
 
 
