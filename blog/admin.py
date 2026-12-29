@@ -12,7 +12,7 @@ class CategoryAdmin(admin.ModelAdmin):
     prepopulated_fields = {'slug': ('name',)}
     fieldsets = (
         (None, {'fields': ('name', 'slug', 'description', 'icon_class', 'color', 'display_order', 'is_active')}),
-        ('SEO', {'fields': ('meta_title', 'meta_description'), 'classes': ('collapse',)}),
+        ('SEO', {'fields': ('meta_title', 'meta_description')}),
     )
 
     def post_count(self, obj):
@@ -63,11 +63,9 @@ class PostAdmin(admin.ModelAdmin):
                 'og_image', 'canonical_url',
                 'focus_keyword', 'schema_type', 'no_index',
             ),
-            'classes': ('collapse',),
         }),
         ('Stats', {
             'fields': ('views', 'reading_time_display', 'created', 'updated'),
-            'classes': ('collapse',),
         }),
     )
 

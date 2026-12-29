@@ -806,6 +806,20 @@ RECOVERY_CODE = os.environ.get("RECOVERY_CODE")
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # ==================================
+# JAZZMIN ADMIN
+# ==================================
+# Use single-page stacked fieldsets instead of horizontal_tabs so sections
+# like Publishing / SEO / Stats / Comments are always visible and clickable
+# (avoids Jazzmin tab-switching failures when Bootstrap/Select2 JS doesn't bind).
+JAZZMIN_SETTINGS = {
+    "changeform_format": "single",
+    "changeform_format_overrides": {
+        "blog.post": "single",
+        "blog.category": "single",
+    },
+}
+
+# ==================================
 # LOGGING (TERMINAL & PRODUCTION ERRORS)
 # ==================================
 from technicians.logging_config import get_logging_config
