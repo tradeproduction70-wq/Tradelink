@@ -254,7 +254,7 @@ def send_early_user_welcome_email_task(self, subscriber_id: str) -> None:
     if not sub:
         return
 
-    site_url = getattr(settings, 'SITE_BASE_URL', 'https://tradelink.ng').rstrip('/')
+    site_url = getattr(settings, 'SITE_BASE_URL', 'https://tradelinkng.com.ng').rstrip('/')
     signer = signing.TimestampSigner(salt='tradelink-early-user-unsub-v1')
     unsub_token = signer.sign_object({'s': str(sub.pk)})
     unsubscribe_url = f"{site_url}{reverse('early_user_unsubscribe', kwargs={'token': unsub_token})}"

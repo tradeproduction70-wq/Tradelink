@@ -13,7 +13,7 @@ def get_base_url(request=None) -> str:
     if request is not None:
         return f'{request.scheme}://{request.get_host()}'.rstrip('/')
     from django.conf import settings
-    return getattr(settings, 'SITE_BASE_URL', 'https://tradelink.ng').rstrip('/')
+    return getattr(settings, 'SITE_BASE_URL', 'https://tradelinkng.com.ng').rstrip('/')
 
 
 def abs_url(path_or_url: str, base_url: str) -> str:

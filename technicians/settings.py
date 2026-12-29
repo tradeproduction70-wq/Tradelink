@@ -611,7 +611,7 @@ _site_host = (
     os.environ.get('RAILWAY_PUBLIC_DOMAIN')
     or os.environ.get('RENDER_EXTERNAL_HOSTNAME')
 )
-_auto_base_url = f'https://{_site_host}' if _site_host else 'http://localhost:8000'
+_auto_base_url = f'https://{_site_host}' if _site_host else ('http://localhost:8000' if DEBUG else 'https://tradelinkng.com.ng')
 SITE_BASE_URL = os.environ.get('SITE_BASE_URL', _auto_base_url).rstrip('/')
 # ==================================
 # DOJAH (KYC / VERIFICATION)

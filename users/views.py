@@ -477,6 +477,38 @@ class PasswordResetRequestView(auth_views.PasswordResetView):
     def post(self, request, *args, **kwargs):
         return super().post(request, *args, **kwargs)
 
+    def form_valid(self, form):
+        from urllib.parse import urlparse
+        from django.conf import settings
+
+        base_url = getattr(settings, 'SITE_BASE_URL', '').strip()
+        parsed = urlparse(base_url) if base_url else None
+        if not settings.DEBUG and parsed and parsed.netloc:
+            domain = parsed.netloc
+            use_https = parsed.scheme == 'https'
+        else:
+            domain = self.request.get_host()
+            use_https = self.request.is_secure()
+
+        opts = {
+            'use_https': use_https,
+            'token_generator': self.token_generator,
+            'from_email': self.from_email,
+            'email_template_name': self.email_template_name,
+            'subject_template_name': self.subject_template_name,
+            'request': self.request,
+            'html_email_template_name': self.html_email_template_name,
+            'domain_override': domain,
+            'extra_email_context': {
+                **(self.extra_email_context or {}),
+                'domain': domain,
+                'site_name': 'TradeLink NG',
+                'protocol': 'https' if use_https else 'http',
+            },
+        }
+        form.save(**opts)
+        return redirect(self.get_success_url())
+
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         form.fields['email'].widget.attrs.update({

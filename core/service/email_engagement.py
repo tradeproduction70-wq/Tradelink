@@ -31,7 +31,7 @@ GLOBAL_MIN_GAP_HOURS = 24
 
 
 def _site_url() -> str:
-    return getattr(settings, 'SITE_BASE_URL', 'https://tradelink.ng').rstrip('/')
+    return getattr(settings, 'SITE_BASE_URL', 'https://tradelinkng.com.ng').rstrip('/')
 
 
 def make_unsubscribe_token(user_id, category: str = 'all') -> str:
