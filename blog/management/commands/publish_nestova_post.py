@@ -30,7 +30,16 @@ POST_EXCERPT = (
     "to modern real estate, SmartShield security, Valpaint finishing, and "
     "short-let projects across Nigeria."
 )
+POST_IMAGE_URL = (
+    "https://res.cloudinary.com/dxmarjmnr/image/upload/v1/media/users_image/nestova_vrb9nn.jpg"
+)
 POST_BODY = textwrap.dedent("""\
+    <figure style="margin:0 0 28px;">
+      <img src="https://res.cloudinary.com/dxmarjmnr/image/upload/v1/media/users_image/nestova_vrb9nn.jpg"
+           alt="TradeLink NG and Nestova Property partnership connecting verified Nigerian artisans with real estate projects"
+           loading="eager"
+           style="width:100%;max-height:520px;object-fit:cover;display:block;border-radius:16px;">
+    </figure>
     <h2 id="a-new-chapter-for-skilled-trades-in-nigeria">A New Chapter for Skilled Trades in Nigeria</h2>
     <p>Across Nigeria, thousands of skilled electricians, plumbers, solar installers, painters, carpenters, and finishing specialists do exceptional work — yet struggle to access structured, high-trust corporate and real estate projects. At the same time, property developers and homeowners constantly battle abandoned jobs, unverified contractors, and upfront cash disputes.</p>
     <p>Today, <strong><a href="https://tradelinkng.com.ng/">TradeLink NG</a></strong> is proud to announce a strategic partnership with <strong><a href="https://nestovaproperty.com" target="_blank" rel="noopener">Nestova Property</a></strong> (<strong>Nestova Groups Limited</strong>) — connecting our network of verified Nigerian technicians and milestone-backed escrow platform with one of the country's most dynamic real estate and lifestyle ecosystems.</p>

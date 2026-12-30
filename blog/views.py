@@ -23,6 +23,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from core.seo import default_og_image_url
+
 from .forms import CommentForm
 from .models import Category, Comment, Post, Tag
 
@@ -122,6 +124,14 @@ def post_detail(request, slug):
     # JSON-LD structured data
     json_ld = _build_json_ld(post, request)
 
+    # Always resolve og:image to a valid absolute URL (handles both full
+    # Cloudinary URLs and local /media/ paths without double-prefixing).
+    raw_og = post.og_image_url
+    if raw_og:
+        og_image_url = request.build_absolute_uri(raw_og)
+    else:
+        og_image_url = default_og_image_url(request.build_absolute_uri('/').rstrip('/'))
+
     ctx = {
         'post':          post,
         'related':       related,
@@ -131,7 +141,7 @@ def post_detail(request, slug):
         'json_ld':       json.dumps(json_ld, ensure_ascii=False),
         'page_title':    post.seo_title,
         'page_desc':     post.seo_description,
-        'og_image_url':  post.og_image_url,
+        'og_image_url':  og_image_url,
         'canonical_url': post.canonical_url or request.build_absolute_uri(post.get_absolute_url()),
         **_sidebar_data(),
     }
