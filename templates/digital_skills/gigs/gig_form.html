@@ -1,287 +1,1757 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends "digital_skills/dg_base.html" %}
+{% load static humanize %}
 
-{% block title %}{% if action == 'Create' %}Post a Digital Gig{% else %}Edit Gig{% endif %} — TradeLink NG{% endblock %}
+{% block title %}{% if action == 'Create' %}Post a Digital Gig{% else %}Edit Digital Gig{% endif %} — TradeLink NG{% endblock %}
+{% block nav_employers %}active{% endblock %}
 
-{% block extra_head %}
+{% block dg_head %}
 <style>
-  .gf-layout {
-    position: relative; z-index: 1;
-    padding: calc(var(--nav-h) + clamp(28px,5vw,56px)) 0 clamp(48px,8vw,96px);
-  }
-  .gf-inner {
-    max-width: 740px;
-    margin: 0 auto;
-    padding: 0 clamp(16px,4vw,32px);
-  }
-  .gf-title {
-    font-family: 'Fraunces', serif;
-    font-size: clamp(1.4rem,3.5vw,1.9rem);
-    font-weight: 800;
-    color: var(--text-1);
-    margin-bottom: 4px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .gf-title-icon {
-    width: 40px; height: 40px; border-radius: 11px;
-    background: rgba(79, 70, 229, .12);
-    border: 1px solid rgba(79, 70, 229, .2);
-    display: flex; align-items: center; justify-content: center;
-    color: #4F46E5; font-size: 1rem; flex-shrink: 0;
-  }
-  .gf-sub { color: var(--text-2); font-size: 0.9rem; margin-bottom: 28px; }
+/* =====================================================================
+   DIGITAL GIG CREATE / EDIT FORM  (prefix: dg-gf-)
+   Sits inside digital_skills/dg_base.html so .dg tokens apply.
+   Every class is prefixed dg-gf- to avoid collisions with base CSS.
+   ===================================================================== */
 
-  /* Alert */
-  .gf-msg {
-    padding: 12px 16px; border-radius: var(--r-lg);
-    font-size: 0.87rem; margin-bottom: 16px;
-    border: 1px solid var(--border-subtle);
-    background: var(--surface-1); color: var(--text-2);
-  }
+.dg-gf-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
 
-  /* Section card */
-  .gf-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--r-xl);
-    padding: clamp(20px,4vw,32px);
-  }
-  .gf-section-label {
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: var(--text-3);
-    margin-bottom: 20px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--border-subtle);
-  }
-  .gf-group { margin-bottom: 20px; }
-  .gf-group:last-child { margin-bottom: 0; }
-  .gf-label {
-    display: block;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--text-1);
-    margin-bottom: 6px;
-  }
-  .gf-label span { color: var(--orange); }
-  .gf-control, .gf-textarea, .gf-select {
-    width: 100%;
-    padding: 11px 14px;
-    background: var(--bg-base);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--r-md);
-    color: var(--text-1);
-    font-size: 0.9rem;
-    font-family: 'Outfit', sans-serif;
-    transition: border-color .2s;
-    box-sizing: border-box;
-  }
-  .gf-control:focus, .gf-textarea:focus, .gf-select:focus {
-    outline: none;
-    border-color: #4F46E5;
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, .12);
-  }
-  .gf-textarea { resize: vertical; }
-  .gf-help { font-size: 0.78rem; color: var(--text-3); margin-top: 5px; }
-  .gf-error { font-size: 0.78rem; color: var(--orange); margin-top: 4px; }
+/* ── Masthead tweaks ────────────────────────────────────────────────── */
+.dg-gf-eyebrow {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 5px 12px; border-radius: var(--r-pill);
+  background: rgba(129, 140, 248, .18);
+  border: 1px solid rgba(165, 180, 252, .32);
+  color: #C7D2FE; font-size: .74rem; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.dg-gf-mast-meta {
+  display: flex; flex-wrap: wrap; gap: 10px 18px;
+  margin-top: 14px; font-size: .84rem; color: var(--dg-on-ink-2);
+}
+.dg-gf-mast-meta span { display: inline-flex; align-items: center; gap: 7px; }
+.dg-gf-mast-meta i { color: #A5B4FC; font-size: .8rem; }
 
-  /* 2 and 3 column grids */
-  .gf-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .gf-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+/* ── Main 2-column grid ─────────────────────────────────────────────── */
+.dg-gf-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  gap: clamp(20px, 3vw, 32px);
+  align-items: start;
+}
+.dg-gf-main { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.dg-gf-side {
+  position: sticky;
+  top: calc(var(--nav-h) + 20px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
 
-  /* Prefix input */
-  .gf-prefix-wrap {
-    display: flex;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--r-md);
-    overflow: hidden;
-    background: var(--bg-base);
-  }
-  .gf-prefix {
-    padding: 11px 12px;
-    background: var(--surface-1);
-    border-right: 1px solid var(--border-subtle);
-    color: var(--text-3);
-    font-size: 0.9rem;
-    font-weight: 600;
-  }
-  .gf-prefix-wrap input {
-    flex: 1; border: none; outline: none;
-    padding: 11px 12px;
-    background: transparent;
-    color: var(--text-1);
-    font-size: 0.9rem;
-    font-family: 'Outfit', sans-serif;
-  }
+/* ── Error summary banner ───────────────────────────────────────────── */
+.dg-gf-errsum {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 15px 18px;
+  margin-bottom: 22px;
+  border-radius: var(--r-lg);
+  background: rgba(220, 38, 38, .08);
+  border: 1px solid rgba(220, 38, 38, .28);
+  color: var(--text-1);
+  font-size: .9rem;
+  line-height: 1.5;
+}
+.dg-gf-errsum > i { color: var(--dg-red); margin-top: 3px; flex-shrink: 0; }
+.dg-gf-errsum-body { min-width: 0; flex: 1; }
+.dg-gf-errsum strong { display: block; font-weight: 700; margin-bottom: 4px; color: var(--dg-red); }
+.dg-gf-errsum ul { margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.dg-gf-errsum li { font-size: .84rem; color: var(--text-2); }
+.dg-gf-errsum li a { color: var(--dg-red); text-decoration: underline; text-underline-offset: 2px; font-weight: 600; }
 
-  /* Form actions */
-  .gf-actions {
-    display: flex;
-    gap: 12px;
-    margin-top: 28px;
-    flex-wrap: wrap;
-  }
+/* ── Section cards ──────────────────────────────────────────────────── */
+.dg-gf-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  min-width: 0;
+  box-shadow: var(--shadow-sm);
+  transition: border-color .2s;
+  scroll-margin-top: calc(var(--nav-h) + 20px);
+}
+.dg-gf-card:focus-within { border-color: var(--dg-v-line); }
+.dg-gf-card-head {
+  display: flex; align-items: center; gap: 14px;
+  padding: clamp(16px, 2.5vw, 22px) clamp(18px, 3vw, 28px);
+  border-bottom: 1px solid var(--border-subtle);
+  background: linear-gradient(180deg, var(--surface-1) 0%, transparent 100%);
+}
+.dg-gf-step-ico {
+  width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px;
+  display: grid; place-items: center;
+  background: var(--dg-v-soft); border: 1px solid var(--dg-v-line);
+  color: var(--dg-v); font-size: .95rem;
+}
+.dg-gf-card-head-text { min-width: 0; flex: 1; }
+.dg-gf-card-kicker {
+  font-size: .7rem; font-weight: 700; letter-spacing: .09em;
+  text-transform: uppercase; color: var(--dg-v); margin-bottom: 1px;
+}
+.dg-gf-card-title {
+  font-family: 'Fraunces', serif; font-weight: 700;
+  font-size: clamp(1.05rem, 2vw, 1.2rem); letter-spacing: -.015em;
+  color: var(--text-1); line-height: 1.25; margin: 0;
+}
+.dg-gf-card-sub {
+  font-size: .82rem; color: var(--text-3); margin-top: 2px; line-height: 1.4;
+}
+.dg-gf-card-body {
+  padding: clamp(18px, 3vw, 28px);
+  display: flex; flex-direction: column; gap: 22px;
+}
 
-  /* Non-field errors */
-  .gf-nfe {
-    padding: 12px 16px; border-radius: var(--r-lg);
-    background: rgba(234,88,12,.08);
-    border: 1px solid rgba(234,88,12,.2);
-    color: var(--orange);
-    font-size: 0.85rem;
-    margin-bottom: 16px;
-  }
+/* ── Field layout & labels ──────────────────────────────────────────── */
+.dg-gf-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.dg-gf-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.dg-gf-label-row {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap;
+}
+.dg-gf-label {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: .875rem; font-weight: 600; color: var(--text-1); line-height: 1.35;
+}
+.dg-gf-req { color: var(--dg-red); font-weight: 700; }
+.dg-gf-opt {
+  font-size: .74rem; font-weight: 500; color: var(--text-3);
+  padding: 1px 7px; border-radius: var(--r-pill);
+  background: var(--surface-1);
+}
+.dg-gf-counter {
+  font-size: .75rem; font-weight: 600; color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.dg-gf-counter.is-warn { color: var(--amber); }
+.dg-gf-counter.is-good { color: var(--emerald); }
 
-  @media (max-width: 600px) {
-    .gf-row-2 { grid-template-columns: 1fr; }
-    .gf-row-3 { grid-template-columns: 1fr; }
-    .gf-actions .btn { flex: 1; justify-content: center; }
+.dg-gf-help { font-size: .8rem; color: var(--text-3); line-height: 1.5; }
+.dg-gf-error {
+  display: flex; align-items: flex-start; gap: 6px;
+  font-size: .8rem; font-weight: 500; color: var(--dg-red); line-height: 1.45;
+}
+.dg-gf-error i { margin-top: 3px; font-size: .75rem; flex-shrink: 0; }
+
+/* Explicit high-specificity control styles so tradelink-base.css dark mode matches cleanly */
+.dg .dg-gf-field .dg-input,
+.dg .dg-gf-field .dg-select {
+  width: 100%; min-width: 0; min-height: 46px;
+  padding: 11px 14px;
+  background-color: var(--bg-base);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  color: var(--text-1);
+  font-family: 'Outfit', sans-serif;
+  font-size: .95rem;
+  line-height: 1.45;
+  transition: border-color .2s, box-shadow .2s, background-color .2s;
+  outline: none;
+  box-sizing: border-box;
+}
+.dg .dg-gf-field textarea.dg-input {
+  min-height: 156px; resize: vertical; line-height: 1.65;
+}
+.dg .dg-gf-field .dg-select { padding-right: 40px; }
+.dg .dg-gf-field .dg-input:hover,
+.dg .dg-gf-field .dg-select:hover { border-color: var(--border-strong); }
+.dg .dg-gf-field .dg-input:focus,
+.dg .dg-gf-field .dg-select:focus {
+  border-color: var(--dg-v);
+  box-shadow: 0 0 0 3px var(--dg-v-soft);
+  background-color: var(--bg-card);
+}
+[data-theme="dark"] .dg .dg-gf-field .dg-input,
+[data-theme="dark"] .dg .dg-gf-field .dg-select {
+  background-color: #0D111A;
+  border-color: rgba(255, 255, 255, .12);
+  color: #F8FAFC;
+}
+[data-theme="dark"] .dg .dg-gf-field .dg-input:focus,
+[data-theme="dark"] .dg .dg-gf-field .dg-select:focus {
+  background-color: #131926;
+  border-color: var(--dg-v);
+  box-shadow: 0 0 0 3px var(--dg-v-soft);
+}
+.dg .dg-gf-field.has-error .dg-input,
+.dg .dg-gf-field.has-error .dg-select {
+  border-color: var(--dg-red);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, .10);
+}
+
+/* Currency prefix input */
+.dg-gf-affix { position: relative; display: block; min-width: 0; }
+.dg-gf-affix-sym {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  color: var(--text-3); font-weight: 700; font-size: .95rem;
+  pointer-events: none; z-index: 1;
+}
+.dg .dg-gf-field .dg-gf-affix .dg-input { padding-left: 34px; }
+
+/* Description writing prompt pills */
+.dg-gf-prompts {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+}
+.dg-gf-prompts-lbl {
+  font-size: .74rem; font-weight: 600; color: var(--text-3); margin-right: 2px;
+}
+.dg-gf-prompt-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 10px; border-radius: var(--r-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-base); color: var(--text-2);
+  font-size: .75rem; font-weight: 600; cursor: pointer;
+  transition: border-color .18s, background .18s, color .18s;
+}
+.dg-gf-prompt-btn:hover {
+  border-color: var(--dg-v-line); color: var(--dg-v); background: var(--dg-v-soft);
+}
+.dg-gf-prompt-btn i { font-size: .68rem; color: var(--dg-v); }
+
+/* ── Reference Image Dropzone ───────────────────────────────────────── */
+.dg-gf-drop {
+  position: relative;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--bg-base);
+  padding: 20px;
+  transition: border-color .2s, background .2s;
+  cursor: pointer;
+}
+.dg-gf-drop:hover,
+.dg-gf-drop.is-dragover {
+  border-color: var(--dg-v);
+  background: var(--dg-v-soft);
+}
+.dg-gf-file-native {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: 0; cursor: pointer; z-index: 2;
+}
+.dg-gf-drop-empty {
+  display: flex; align-items: center; gap: 16px;
+}
+.dg-gf-drop-ico {
+  width: 48px; height: 48px; flex-shrink: 0; border-radius: 14px;
+  display: grid; place-items: center;
+  background: var(--dg-v-soft); border: 1px solid var(--dg-v-line);
+  color: var(--dg-v); font-size: 1.15rem;
+}
+.dg-gf-drop-copy { min-width: 0; flex: 1; }
+.dg-gf-drop-copy strong {
+  display: block; font-size: .9rem; font-weight: 700; color: var(--text-1);
+}
+.dg-gf-drop-copy strong span { color: var(--dg-v); text-decoration: underline; text-underline-offset: 2px; }
+.dg-gf-drop-copy small {
+  display: block; font-size: .78rem; color: var(--text-3); margin-top: 2px;
+}
+.dg-gf-drop-preview {
+  display: none; align-items: center; gap: 14px;
+  position: relative; z-index: 3;
+}
+.dg-gf-drop.has-image .dg-gf-drop-empty { display: none; }
+.dg-gf-drop.has-image .dg-gf-drop-preview { display: flex; }
+.dg-gf-drop.has-image .dg-gf-file-native { pointer-events: none; }
+.dg-gf-preview-thumb {
+  width: 84px; height: 60px; flex-shrink: 0;
+  border-radius: 10px; object-fit: cover;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-1);
+}
+.dg-gf-preview-meta { min-width: 0; flex: 1; }
+.dg-gf-preview-name {
+  font-size: .88rem; font-weight: 600; color: var(--text-1);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dg-gf-preview-size { font-size: .76rem; color: var(--text-3); margin-top: 2px; }
+.dg-gf-preview-actions {
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap;
+}
+.dg-gf-mini-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 11px; border-radius: var(--r-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card); color: var(--text-2);
+  font-size: .78rem; font-weight: 600; cursor: pointer;
+  transition: border-color .18s, color .18s, background .18s;
+}
+.dg-gf-mini-btn:hover { border-color: var(--dg-v-line); color: var(--dg-v); }
+.dg-gf-mini-btn.is-danger:hover {
+  border-color: var(--dg-red); color: var(--dg-red); background: rgba(220, 38, 38, .06);
+}
+
+/* ── Segmented radio cards (Work Type, Budget Type, Apply Mode, Status) ─ */
+.dg-gf-choices {
+  display: grid;
+  gap: 10px;
+}
+.dg-gf-choices--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dg-gf-choices--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dg-gf-choices--auto { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }
+
+.dg-gf-choice {
+  position: relative;
+  display: flex; align-items: flex-start; gap: 11px;
+  padding: 13px 14px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-base);
+  cursor: pointer;
+  transition: border-color .18s, background .18s, box-shadow .18s, transform .15s;
+  min-width: 0;
+  user-select: none;
+}
+.dg-gf-choice:hover { border-color: var(--dg-v-line); }
+.dg-gf-choice input[type="radio"] {
+  position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none;
+}
+.dg-gf-choice-ico {
+  width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px;
+  display: grid; place-items: center;
+  background: var(--bg-card); border: 1px solid var(--border-subtle);
+  color: var(--text-2); font-size: .88rem;
+  transition: background .18s, color .18s, border-color .18s;
+}
+.dg-gf-choice-text { min-width: 0; flex: 1; }
+.dg-gf-choice-text strong {
+  display: block; font-size: .88rem; font-weight: 700;
+  color: var(--text-1); line-height: 1.3;
+}
+.dg-gf-choice-text small {
+  display: block; font-size: .75rem; color: var(--text-3);
+  line-height: 1.35; margin-top: 2px;
+}
+.dg-gf-choice:has(input:checked) {
+  border-color: var(--dg-v);
+  background: var(--dg-v-soft);
+  box-shadow: 0 0 0 1px var(--dg-v);
+}
+.dg-gf-choice:has(input:checked) .dg-gf-choice-ico {
+  background: var(--dg-v); border-color: var(--dg-v); color: #fff;
+}
+[data-theme="dark"] .dg-gf-choice:has(input:checked) .dg-gf-choice-ico { color: #0F172A; }
+.dg-gf-choice:has(input:focus-visible) {
+  outline: 2px solid var(--dg-v); outline-offset: 2px;
+}
+.dg-gf-choice--compact {
+  align-items: center; padding: 11px 13px;
+}
+.dg-gf-status-dot {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+  background: var(--text-3);
+}
+.dg-gf-status-dot--active { background: #059669; box-shadow: 0 0 0 3px rgba(5, 150, 105, .2); }
+.dg-gf-status-dot--draft  { background: #D97706; box-shadow: 0 0 0 3px rgba(217, 119, 6, .2); }
+.dg-gf-status-dot--paused { background: #0284C7; box-shadow: 0 0 0 3px rgba(2, 132, 199, .2); }
+.dg-gf-status-dot--closed { background: #DC2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, .2); }
+.dg-gf-status-dot--filled { background: #4F46E5; box-shadow: 0 0 0 3px rgba(79, 70, 229, .2); }
+
+/* ── Conditional drawer (External URL / State highlight) ────────────── */
+.dg-gf-drawer {
+  display: none;
+  padding: 16px 18px;
+  border-radius: var(--r-lg);
+  background: rgba(6, 182, 212, .05);
+  border: 1px dashed rgba(6, 182, 212, .38);
+}
+.dg-gf-drawer.is-open { display: block; animation: dgGfFade .2s ease; }
+@keyframes dgGfFade { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+.dg-gf-state-box {
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  background: var(--bg-base);
+  border: 1px solid var(--border-subtle);
+  transition: border-color .2s, background .2s;
+}
+.dg-gf-state-box.is-needed {
+  background: var(--dg-v-soft);
+  border-color: var(--dg-v-line);
+}
+
+/* ── Skills picker ──────────────────────────────────────────────────── */
+.dg-gf-skills-shell {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-lg);
+  background: var(--bg-base);
+  padding: 14px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.dg-gf-skills-toolbar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.dg-gf-skills-search {
+  position: relative; flex: 1 1 180px; min-width: 0;
+}
+.dg-gf-skills-search > i {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  font-size: .8rem; color: var(--text-3); pointer-events: none;
+}
+.dg .dg-gf-skills-search input {
+  width: 100%; min-height: 38px; padding: 8px 12px 8px 34px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card); color: var(--text-1);
+  font-family: 'Outfit', sans-serif; font-size: .86rem;
+  outline: none;
+}
+.dg .dg-gf-skills-search input:focus {
+  border-color: var(--dg-v); box-shadow: 0 0 0 3px var(--dg-v-soft);
+}
+.dg-gf-skills-count {
+  font-size: .76rem; font-weight: 700;
+  padding: 5px 11px; border-radius: var(--r-pill);
+  background: var(--dg-v-soft); color: var(--dg-v);
+  border: 1px solid var(--dg-v-line);
+  white-space: nowrap;
+}
+.dg-gf-skills-toggle {
+  padding: 6px 11px; border-radius: var(--r-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card); color: var(--text-2);
+  font-size: .78rem; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: border-color .18s, color .18s;
+}
+.dg-gf-skills-toggle:hover,
+.dg-gf-skills-toggle.is-on {
+  border-color: var(--dg-v); color: var(--dg-v); background: var(--dg-v-soft);
+}
+
+.dg-gf-selected-tray {
+  display: none; flex-wrap: wrap; gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--border-subtle);
+}
+.dg-gf-selected-tray.has-items { display: flex; }
+.dg-gf-sel-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 8px 4px 11px; border-radius: var(--r-pill);
+  background: var(--dg-v); color: #fff;
+  font-size: .78rem; font-weight: 600;
+}
+[data-theme="dark"] .dg-gf-sel-pill { color: #0F172A; }
+.dg-gf-sel-pill button {
+  width: 18px; height: 18px; border: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer;
+  background: rgba(255, 255, 255, .24); color: inherit;
+  font-size: .65rem; padding: 0; line-height: 1;
+}
+.dg-gf-sel-pill button:hover { background: rgba(255, 255, 255, .42); }
+
+.dg-gf-skills-pool {
+  display: flex; flex-wrap: wrap; gap: 7px;
+  max-height: 220px; overflow-y: auto;
+  padding: 2px 2px 4px;
+}
+.dg-gf-skill-chip {
+  position: relative;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 12px; border-radius: var(--r-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card); color: var(--text-2);
+  font-size: .81rem; font-weight: 600;
+  cursor: pointer; user-select: none;
+  transition: border-color .16s, background .16s, color .16s, transform .12s;
+}
+.dg-gf-skill-chip:hover { border-color: var(--dg-v-line); color: var(--text-1); }
+.dg-gf-skill-chip input[type="checkbox"] {
+  position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none;
+}
+.dg-gf-skill-chip .dg-gf-chip-ico { font-size: .66rem; color: var(--text-3); }
+.dg-gf-skill-chip:has(input:checked) {
+  background: var(--dg-v); border-color: var(--dg-v); color: #fff;
+}
+[data-theme="dark"] .dg-gf-skill-chip:has(input:checked) { color: #0F172A; }
+.dg-gf-skill-chip:has(input:checked) .dg-gf-chip-ico { color: inherit; }
+.dg-gf-skill-chip:has(input:focus-visible) {
+  outline: 2px solid var(--dg-v); outline-offset: 2px;
+}
+.dg-gf-skill-chip.is-hidden { display: none; }
+
+.dg-gf-skills-empty {
+  display: none; font-size: .82rem; color: var(--text-3);
+  padding: 10px 4px; width: 100%;
+}
+.dg-gf-skills-empty.show { display: block; }
+
+/* ── Live budget summary pill ───────────────────────────────────────── */
+.dg-gf-budget-live {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap;
+  padding: 11px 14px; border-radius: var(--r-md);
+  background: var(--surface-1); border: 1px solid var(--border-subtle);
+  font-size: .84rem;
+}
+.dg-gf-budget-live span { color: var(--text-3); }
+.dg-gf-budget-live strong {
+  font-family: 'Fraunces', serif; font-size: 1.02rem; font-weight: 800;
+  color: var(--text-1); font-variant-numeric: tabular-nums;
+}
+
+/* ── Deadline row ───────────────────────────────────────────────────── */
+.dg-gf-deadline-wrap {
+  display: flex; align-items: center; gap: 10px;
+}
+.dg-gf-deadline-wrap .dg-input { flex: 1; min-width: 0; }
+
+/* ── Sticky Action Bar ──────────────────────────────────────────────── */
+.dg-gf-actionbar {
+  position: sticky; bottom: 14px; z-index: 40;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px 18px; flex-wrap: wrap;
+  padding: 14px 18px;
+  border-radius: var(--r-xl);
+  background: var(--bg-card);
+  border: 1px solid var(--dg-v-line);
+  box-shadow: var(--shadow-md);
+}
+[data-theme="dark"] .dg-gf-actionbar {
+  background: #131926;
+  border-color: rgba(129, 140, 248, .35);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .55);
+}
+.dg-gf-actionbar-info {
+  display: flex; align-items: center; gap: 10px;
+  font-size: .85rem; color: var(--text-2); min-width: 0;
+}
+.dg-gf-actionbar-btns {
+  display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+}
+.dg-gf-actionbar-btns .btn { white-space: nowrap; }
+
+/* ── Right Sidebar: Live Preview + Readiness ────────────────────────── */
+.dg-gf-side-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.dg-gf-side-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: .78rem; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--text-3);
+}
+.dg-gf-side-head span { display: inline-flex; align-items: center; gap: 6px; }
+.dg-gf-side-head i { color: var(--dg-v); }
+.dg-gf-side-body { padding: 18px; }
+
+/* Preview card content */
+.dg-gf-pv-img {
+  width: 100%; height: 132px; object-fit: cover;
+  border-radius: var(--r-md); margin-bottom: 12px;
+  border: 1px solid var(--border-subtle); display: none;
+}
+.dg-gf-pv-img.show { display: block; }
+.dg-gf-pv-badges {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;
+}
+.dg-gf-pv-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: var(--r-pill);
+  font-size: .71rem; font-weight: 700;
+  background: var(--dg-v-soft); color: var(--dg-v);
+  border: 1px solid var(--dg-v-line);
+}
+.dg-gf-pv-pill--muted {
+  background: var(--surface-1); color: var(--text-2);
+  border-color: var(--border-subtle);
+}
+.dg-gf-pv-pill--ext {
+  background: rgba(6, 182, 212, .12); color: #0891B2;
+  border-color: rgba(6, 182, 212, .3);
+}
+[data-theme="dark"] .dg-gf-pv-pill--ext { color: #22D3EE; }
+.dg-gf-pv-title {
+  font-family: 'Fraunces', serif; font-size: 1.05rem; font-weight: 800;
+  color: var(--text-1); line-height: 1.3; margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+.dg-gf-pv-title.is-empty { color: var(--text-3); font-style: italic; font-weight: 600; }
+.dg-gf-pv-budget {
+  font-size: .92rem; font-weight: 700; color: var(--emerald); margin-bottom: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.dg-gf-pv-meta {
+  display: flex; flex-wrap: wrap; gap: 6px 12px;
+  font-size: .76rem; color: var(--text-3); margin-bottom: 12px;
+}
+.dg-gf-pv-meta span { display: inline-flex; align-items: center; gap: 5px; }
+.dg-gf-pv-skills { display: flex; flex-wrap: wrap; gap: 5px; }
+.dg-gf-pv-skill {
+  padding: 2px 8px; border-radius: var(--r-pill);
+  background: var(--surface-1); color: var(--text-2);
+  font-size: .7rem; font-weight: 600;
+}
+
+/* Readiness meter */
+.dg-gf-ready-top {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-bottom: 8px;
+}
+.dg-gf-ready-pct {
+  font-family: 'Fraunces', serif; font-size: 1.3rem; font-weight: 800;
+  color: var(--dg-v); font-variant-numeric: tabular-nums;
+}
+.dg-gf-ready-bar {
+  height: 7px; border-radius: var(--r-pill);
+  background: var(--surface-2); overflow: hidden; margin-bottom: 14px;
+}
+.dg-gf-ready-fill {
+  height: 100%; border-radius: var(--r-pill);
+  background: linear-gradient(90deg, #4F46E5, #06B6D4);
+  transition: width .35s var(--ease);
+}
+.dg-gf-check-list { display: flex; flex-direction: column; gap: 8px; }
+.dg-gf-check-item {
+  display: flex; align-items: center; gap: 9px;
+  font-size: .8rem; color: var(--text-3);
+}
+.dg-gf-check-item i {
+  width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+  display: grid; place-items: center; font-size: .58rem;
+  background: var(--surface-2); color: var(--text-3);
+}
+.dg-gf-check-item.is-done { color: var(--text-1); font-weight: 600; }
+.dg-gf-check-item.is-done i {
+  background: rgba(5, 150, 105, .15); color: var(--emerald);
+}
+
+/* Jump links */
+.dg-gf-jump { display: flex; flex-direction: column; gap: 3px; padding: 10px; }
+.dg-gf-jump a {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px; border-radius: var(--r-md);
+  font-size: .82rem; font-weight: 600; color: var(--text-2);
+  transition: background .16s, color .16s;
+}
+.dg-gf-jump a:hover { background: var(--dg-v-soft); color: var(--dg-v); }
+.dg-gf-jump a span.num {
+  width: 20px; height: 20px; border-radius: 6px; flex-shrink: 0;
+  display: grid; place-items: center; font-size: .7rem; font-weight: 700;
+  background: var(--surface-1); color: var(--text-3);
+}
+
+/* ── Responsive breakpoints ─────────────────────────────────────────── */
+@media (max-width: 980px) {
+  .dg-gf-grid { grid-template-columns: minmax(0, 1fr); }
+  .dg-gf-side { position: static; }
+  .dg-gf-jump-card { display: none; }
+}
+
+@media (max-width: 700px) {
+  .dg-gf-choices--3 { grid-template-columns: minmax(0, 1fr); }
+  .dg-gf-choices--2 { grid-template-columns: minmax(0, 1fr); }
+  .dg-gf-row-2 { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+  /* Prevent iOS Safari zoom on focus */
+  .dg .dg-gf-field .dg-input,
+  .dg .dg-gf-field .dg-select,
+  .dg .dg-gf-skills-search input { font-size: 16px; }
+
+  .dg-gf-drop-empty { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .dg-gf-drop-preview { flex-wrap: wrap; }
+  .dg-gf-preview-actions { width: 100%; }
+  .dg-gf-preview-actions .dg-gf-mini-btn { flex: 1; justify-content: center; }
+
+  .dg-gf-actionbar {
+    position: sticky; bottom: 10px;
+    flex-direction: column; align-items: stretch;
+    padding: 13px 14px; gap: 10px;
   }
+  .dg-gf-actionbar-info { justify-content: center; font-size: .82rem; }
+  .dg-gf-actionbar-btns {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    gap: 8px; width: 100%;
+  }
+  .dg-gf-actionbar-btns .btn {
+    width: 100%; min-width: 0;
+    padding: 11px 12px; font-size: .88rem;
+    white-space: normal; text-align: center;
+  }
+  .dg-gf-deadline-wrap { flex-direction: column; align-items: stretch; }
+}
+
+@media (max-width: 380px) {
+  .dg-gf-card-head { padding: 14px 15px; gap: 11px; }
+  .dg-gf-card-body { padding: 15px; gap: 18px; }
+  .dg-gf-step-ico { width: 34px; height: 34px; font-size: .86rem; }
+  .dg-gf-actionbar-btns { grid-template-columns: minmax(0, 1fr); }
+}
 </style>
 {% endblock %}
 
-{% block content %}
-<div class="gf-layout">
-<div class="gf-inner">
+{% block dg_content %}
+{# ── Masthead ───────────────────────────────────────────────────────── #}
+<header class="dg-mast dg-mast--tight">
+  <div class="dg-mast-inner">
+    <nav class="dg-crumb" aria-label="Breadcrumb">
+      <a href="{% url 'digital:gig_list' %}">Digital Gigs</a>
+      <i class="fas fa-chevron-right" aria-hidden="true"></i>
+      <a href="{% url 'digital:employer_gigs' %}">My Digital Gigs</a>
+      <i class="fas fa-chevron-right" aria-hidden="true"></i>
+      <span aria-current="page">{% if action == 'Create' %}Post a Gig{% else %}Edit Gig{% endif %}</span>
+    </nav>
 
-  <h1 class="gf-title">
-    <span class="gf-title-icon"><i class="fas fa-briefcase"></i></span>
-    {% if action == 'Create' %}Post a Digital Gig{% else %}Edit Gig{% endif %}
-  </h1>
-  <p class="gf-sub">Fill in the details below to find the right digital talent.</p>
+    <div class="dg-mast-row">
+      <div>
+        <span class="dg-gf-eyebrow">
+          <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i>
+          AI-Matched Digital Talent
+        </span>
+        <h1>{% if action == 'Create' %}Post a Digital Gig{% else %}Edit Digital Gig{% endif %}</h1>
+        <p class="dg-lead">
+          {% if action == 'Create' %}
+            Describe the role, pick the skills you need, and our matcher will connect you with verified digital professionals across Nigeria.
+          {% else %}
+            Update your gig brief, required skills, budget, or publishing status. Changes apply immediately once saved.
+          {% endif %}
+        </p>
+        <div class="dg-gf-mast-meta">
+          <span><i class="fas fa-bolt" aria-hidden="true"></i> Takes ~2 minutes</span>
+          <span><i class="fas fa-shield-halved" aria-hidden="true"></i> Optional milestone escrow</span>
+          <span><i class="fas fa-brain" aria-hidden="true"></i> Instant AI candidate scoring</span>
+        </div>
+      </div>
 
-  {% if messages %}
-    {% for msg in messages %}
-      <div class="gf-msg">{{ msg }}</div>
-    {% endfor %}
+      <div class="dg-mast-actions">
+        {% if gig %}
+          <a href="{% url 'digital:gig_detail' gig.pk %}" class="btn dg-btn-glass">
+            <i class="fas fa-eye" aria-hidden="true"></i> View Gig
+          </a>
+        {% endif %}
+        <a href="{% url 'digital:employer_gigs' %}" class="btn dg-btn-glass">
+          <i class="fas fa-list-check" aria-hidden="true"></i> My Gigs
+        </a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="dg-wrap dg-body">
+
+  {# ── Validation Error Summary ─────────────────────────────────────── #}
+  {% if form.errors %}
+    <div class="dg-gf-errsum" role="alert" aria-live="polite" id="gfErrorSummary">
+      <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+      <div class="dg-gf-errsum-body">
+        <strong>Please fix the highlighted fields before continuing</strong>
+        <ul>
+          {% for error in form.non_field_errors %}
+            <li>{{ error }}</li>
+          {% endfor %}
+          {% for field in form %}
+            {% if field.errors %}
+              <li>
+                <a href="#field-{{ field.name }}">{{ field.label }}</a>: {{ field.errors.0 }}
+              </li>
+            {% endif %}
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
   {% endif %}
 
-  <div class="gf-card">
-    <form method="post" enctype="multipart/form-data">
-      {% csrf_token %}
+  <form method="post" enctype="multipart/form-data" id="gigForm" novalidate>
+    {% csrf_token %}
 
-      {# Title #}
-      <div class="gf-group">
-        <label class="gf-label">Gig Title <span>*</span></label>
-        {{ form.title }}
-        {% if form.title.errors %}<div class="gf-error">{{ form.title.errors.0 }}</div>{% endif %}
-      </div>
+    <div class="dg-gf-grid">
 
-      {# Category + Work Type #}
-      <div class="gf-row-2 gf-group">
-        <div>
-          <label class="gf-label">Category</label>
-          {{ form.category }}
-        </div>
-        <div>
-          <label class="gf-label">Work Type</label>
-          {{ form.work_type }}
-        </div>
-      </div>
+      {# ── MAIN FORM COLUMN ─────────────────────────────────────────── #}
+      <div class="dg-gf-main">
 
-      {# Description #}
-      <div class="gf-group">
-        <label class="gf-label">Description <span>*</span></label>
-        {{ form.description }}
-        <div class="gf-help">Be specific about what you need — the more detail, the better proposals you'll receive.</div>
-        {% if form.description.errors %}<div class="gf-error">{{ form.description.errors.0 }}</div>{% endif %}
-      </div>
-
-      {# Optional Gig Image #}
-      <div class="gf-group">
-        <label class="gf-label">Reference Image <span style="font-weight:400;color:var(--text-3);font-size:0.8rem;">(Optional)</span></label>
-        {% if gig and gig.image %}
-          <div style="margin-bottom:8px;">
-            <img src="{{ gig.image.url }}" alt="{{ gig.title }}" width="140" height="90" style="width:140px;height:90px;object-fit:cover;border-radius:10px;border:1px solid var(--border-subtle);">
+        {# ── STEP 1: Role & Scope ───────────────────────────────────── #}
+        <section class="dg-gf-card" id="sec-overview" aria-labelledby="sec-overview-title">
+          <div class="dg-gf-card-head">
+            <div class="dg-gf-step-ico" aria-hidden="true"><i class="fas fa-pen-nib"></i></div>
+            <div class="dg-gf-card-head-text">
+              <div class="dg-gf-card-kicker">Step 1 of 4</div>
+              <h2 class="dg-gf-card-title" id="sec-overview-title">Role &amp; Scope</h2>
+              <p class="dg-gf-card-sub">Give candidates a clear picture of what you want built or delivered.</p>
+            </div>
           </div>
-        {% endif %}
-        {{ form.image }}
-        <div class="gf-help">Optional: add a mockup, brand sample, or reference image for this gig.</div>
-        {% if form.image.errors %}<div class="gf-error">{{ form.image.errors.0 }}</div>{% endif %}
-      </div>
 
-      {# Required Skills #}
-      <div class="gf-group">
-        <label class="gf-label">Required Skills</label>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;">
-          {{ form.required_sub_skills }}
-        </div>
-      </div>
+          <div class="dg-gf-card-body">
 
-      {# Budget #}
-      <div class="gf-row-3 gf-group">
-        <div>
-          <label class="gf-label">Budget Type</label>
-          {{ form.budget_type }}
-        </div>
-        <div>
-          <label class="gf-label">Min Budget (₦)</label>
-          <div class="gf-prefix-wrap">
-            <span class="gf-prefix">₦</span>
-            {{ form.budget_min }}
+            {# Title #}
+            <div class="dg-gf-field {% if form.title.errors %}has-error{% endif %}" id="field-title">
+              <div class="dg-gf-label-row">
+                <label class="dg-gf-label" for="{{ form.title.id_for_label }}">
+                  Gig Title <span class="dg-gf-req" aria-hidden="true">*</span>
+                </label>
+                <span class="dg-gf-counter" id="titleCounter">0 / 200</span>
+              </div>
+              {{ form.title }}
+              {% if form.title.errors %}
+                <div class="dg-gf-error"><i class="fas fa-circle-exclamation" aria-hidden="true"></i>{{ form.title.errors.0 }}</div>
+              {% else %}
+                <div class="dg-gf-help">Keep it specific and outcome-focused, e.g. <em>"Build a responsive Shopify storefront for a skincare brand"</em>.</div>
+              {% endif %}
+            </div>
+
+            {# Description #}
+            <div class="dg-gf-field {% if form.description.errors %}has-error{% endif %}" id="field-description">
+              <div class="dg-gf-label-row">
+                <label class="dg-gf-label" for="{{ form.description.id_for_label }}">
+                  Project Description <span class="dg-gf-req" aria-hidden="true">*</span>
+                </label>
+                <span class="dg-gf-counter" id="descCounter">0 chars</span>
+              </div>
+              {{ form.description }}
+              <div class="dg-gf-prompts" aria-label="Quick section starters">
+                <span class="dg-gf-prompts-lbl">Insert section:</span>
+                <button type="button" class="dg-gf-prompt-btn" data-insert="&#10;&#10;Project Goals:&#10;- ">
+                  <i class="fas fa-plus" aria-hidden="true"></i> Goals
+                </button>
+                <button type="button" class="dg-gf-prompt-btn" data-insert="&#10;&#10;Key Deliverables:&#10;- ">
+                  <i class="fas fa-plus" aria-hidden="true"></i> Deliverables
+                </button>
+                <button type="button" class="dg-gf-prompt-btn" data-insert="&#10;&#10;Requirements:&#10;- ">
+                  <i class="fas fa-plus" aria-hidden="true"></i> Requirements
+                </button>
+                <button type="button" class="dg-gf-prompt-btn" data-insert="&#10;&#10;Preferred Timeline:&#10;- ">
+                  <i class="fas fa-plus" aria-hidden="true"></i> Timeline
+                </button>
+              </div>
+              {% if form.description.errors %}
+                <div class="dg-gf-error"><i class="fas fa-circle-exclamation" aria-hidden="true"></i>{{ form.description.errors.0 }}</div>
+              {% else %}
+                <div class="dg-gf-help">Detailed descriptions dramatically improve proposal quality and AI candidate matching.</div>
+              {% endif %}
+            </div>
+
+            {# Reference Image Dropzone #}
+            <div class="dg-gf-field {% if form.image.errors %}has-error{% endif %}" id="field-image">
+              <div class="dg-gf-label-row">
+                <label class="dg-gf-label" for="{{ form.image.id_for_label }}">
+                  Reference / Cover Image <span class="dg-gf-opt">Optional</span>
+                </label>
+              </div>
+
+              <div class="dg-gf-drop {% if gig and gig.image %}has-image{% endif %}" id="imageDropzone">
+                <input
+                  type="file"
+                  name="{{ form.image.html_name }}"
+                  id="{{ form.image.id_for_label }}"
+                  accept="image/*"
+                  class="dg-gf-file-native"
+                  aria-describedby="imageDropHelp"
+                >
+                {% if gig and gig.image %}
+                  <input type="checkbox" name="{{ form.image.html_name }}-clear" id="{{ form.image.html_name }}-clear_id" class="dg-gf-sr">
+                {% endif %}
+
+                <div class="dg-gf-drop-empty">
+                  <div class="dg-gf-drop-ico" aria-hidden="true"><i class="fas fa-cloud-arrow-up"></i></div>
+                  <div class="dg-gf-drop-copy">
+                    <strong><span>Click to upload</span> or drag &amp; drop an image</strong>
+                    <small id="imageDropHelp">PNG, JPG, or WebP — add a brief screenshot, mockup, or brand visual.</small>
+                  </div>
+                </div>
+
+                <div class="dg-gf-drop-preview">
+                  <img
+                    src="{% if gig and gig.image %}{{ gig.image.url }}{% endif %}"
+                    alt="Gig image preview"
+                    class="dg-gf-preview-thumb"
+                    id="imagePreviewThumb"
+                  >
+                  <div class="dg-gf-preview-meta">
+                    <div class="dg-gf-preview-name" id="imagePreviewName">{% if gig and gig.image %}Current cover image{% endif %}</div>
+                    <div class="dg-gf-preview-size" id="imagePreviewSize">{% if gig and gig.image %}Displayed on the gig listing and detail page{% endif %}</div>
+                  </div>
+                  <div class="dg-gf-preview-actions">
+                    <button type="button" class="dg-gf-mini-btn" id="imageReplaceBtn">
+                      <i class="fas fa-arrows-rotate" aria-hidden="true"></i> Replace
+                    </button>
+                    <button type="button" class="dg-gf-mini-btn is-danger" id="imageRemoveBtn">
+                      <i class="fas fa-trash-can" aria-hidden="true"></i> Remove
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {% if form.image.errors %}
+                <div class="dg-gf-error"><i class="fas fa-circle-exclamation" aria-hidden="true"></i>{{ form.image.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+          </div>
+        </section>
+
+        {# ── STEP 2: Category, Work Mode & Skills ───────────────────── #}
+        <section class="dg-gf-card" id="sec-skills" aria-labelledby="sec-skills-title">
+          <div class="dg-gf-card-head">
+            <div class="dg-gf-step-ico" aria-hidden="true"><i class="fas fa-layer-group"></i></div>
+            <div class="dg-gf-card-head-text">
+              <div class="dg-gf-card-kicker">Step 2 of 4</div>
+              <h2 class="dg-gf-card-title" id="sec-skills-title">Category, Work Mode &amp; Skills</h2>
+              <p class="dg-gf-card-sub">Help the right specialists discover your gig and power accurate AI matching.</p>
+            </div>
+          </div>
+
+          <div class="dg-gf-card-body">
+
+            {# Category #}
+            <div class="dg-gf-field {% if form.category.errors %}has-error{% endif %}" id="field-category">
+              <label class="dg-gf-label" for="{{ form.category.id_for_label }}">
+                Skill Category
+              </label>
+              {{ form.category }}
+              {% if form.category.errors %}
+                <div class="dg-gf-error"><i class="fas fa-circle-exclamation" aria-hidden="true"></i>{{ form.category.errors.0 }}</div>
+              {% else %}
+                <div class="dg-gf-help">Selecting a category filters the recommended sub-skills below.</div>
+              {% endif %}
+            </div>
+
+            {# Work Type radio cards #}
+            <div class="dg-gf-field {% if form.work_type.errors %}has-error{% endif %}" id="field-work_type">
+              <span class="dg-gf-label" id="workTypeLbl">Work Arrangement</span>
+              <div class="dg-gf-choices dg-gf-choices--3" role="radiogroup" aria-labelledby="workTypeLbl">
+                {% with wt=form.work_type.value|default:'remote' %}
+                  <label class="dg-gf-choice">
+                    <input type="radio" name="work_type" value="remote" {% if wt == 'remote' %}checked{% endif %} data-label="Fully Remote">
+                    <span class="dg-gf-choice-ico" aria-hidden="true"><i class="fas fa-globe"></i></span>
+                    <span class="dg-gf-choice-text">
+                      <strong>Fully Remote</strong>
+                      <small>Work from anywhere</small>
+                    </span>
+                  </label>
+                  <label class="dg-gf-choice">
+                    <input type="radio" name="work_type" value="hybrid" {% if wt == 'hybrid' %}checked{% endif %} data-label="Hybrid">
+                    <span class="dg-gf-choice-ico" aria-hidden="true"><i class="fas fa-arrows-left-right"></i></span>
+                    <span class="dg-gf-choice-text">
+                      <strong>Hybrid</strong>
+                      <small>Remote + occasional visits</small>
+                    </span>
+                  </label>
+                  <label class="dg-gf-choice">
+                    <input type="radio" name="work_type" value="onsite" {% if wt == 'onsite' %}checked{% endif %} data-label="On-Site">
+                    <span class="dg-gf-choice-ico" aria-hidden="true"><i class="fas fa-building"></i></span>
+                    <span class="dg-gf-choice-text">
+                      <strong>On-Site</strong>
+                      <small>In-person location</small>
+                    </span>
+                  </label>
+                {% endwith %}
+              </div>
+              {% if form.work_type.errors %}
+                <div class="dg-gf-error"><i class="fas fa-circle-exclamation" aria-hidden="true"></i>{{ form.work_type.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+            {# State (highlighted when hybrid or onsite) #}
+            <div class="dg-gf-field {% if form.state.errors %}has-error{% endif %}" id="field-state">
+              <div class="dg-gf-state-box" id="stateBox">
+                <div class="dg-gf-label-row" style="margin-bottom:7px;">
+                  <label class="dg-gf-label" for="{{ form.state.id_for_label }}">
+                    <i class="fas fa-location-dot" style="color:var(--dg-v);font-size:.82rem;" aria-hidden="true"></i>
+                    Preferred State / Location
+                    <span class="dg-gf-opt" id="stateBadge">Optional for remote</span>
+                  </label>
+                </div>
+                {{ form.state }}
+                <div class="dg-gf-help" id="stateHelp" style="margin-top:6px;">Leave blank if talent can be based anywhere in Nigeria.</div>
+                {% if form.state.errors %}
+                  <div class="dg-gf-error" style="margin-top:5px;"><i class="fas fa-circle-exclamation" aria-hidden="true"></i>{{ form.state.errors.0 }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            {# Required Sub-Skills Interactive Chip Picker #}
+            <div class="dg-gf-field {% if form.required_sub_skills.errors %}has-error{% endif %}" id="field-required_sub_skills">
+              <div class="dg-gf-label-row">
+                <span class="dg-gf-label">Required Skills <span class="dg-gf-opt">Optional</span></span>
+              </div>
+
+              <div class="dg-gf-skills-shell" id="skillsShell">
+                <div class="dg-gf-skills-toolbar">
+                  <div class="dg-gf-skills-search">
+                    <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                    <input type="search" id="skillsSearch" placeholder="Filter skills (e.g. React, Figma, SEO)..." aria-label="Filter skills">
+                  </div>
+                  <button type="button" class="dg-gf-skills-toggle" id="skillsShowAllBtn">Show all</button>
+                  <span class="dg-gf-skills-count" id="skillsCountBadge">0 selected</span>
+                </div>
+
+                <div class="dg-gf-selected-tray" id="selectedSkillsTray" aria-live="polite" aria-label="Selected skills"></div>
+
+                <div class="dg-gf-skills-pool" id="skillsPool">
+                  {% for cat in categories %}
+                    {% for skill in cat.sub_skills.all %}
+                      <label
+                        class="dg-gf-skill-chip"
+                        data-cat="{{ cat.pk }}"
+                        data-cat-name="{{ cat.name|lower }}"
+                        data-name="{{ skill.name|lower }}"
+                        data-label="{{ skill.name }}"
+                        data-id="{{ skill.pk }}"
+                      >
+                        <input
+                          type="checkbox"
+                          name="required_sub_skills"
+                          value="{{ skill.pk }}"
+                          {% if skill.pk|stringformat:"s" in selected_sub_skill_ids %}checked{% endif %}
+                        >
+                        <i class="fas fa-plus dg-gf-chip-ico" aria-hidden="true"></i>
+                        <span>{{ skill.name }}</span>
+                      </label>
+                    {% endfor %}
+                  {% endfor %}
+                  <div class="dg-gf-skills-empty" id="skillsEmptyMsg">
+                    No matching skills found. Try a different keyword or click <strong>Show all</strong>.
+                  </div>
+                </div>
+              </div>
+
+              {% if form.required_sub_skills.errors %}
+                <div class="dg-gf-error"><i class="fas fa-circle-exclamation" aria-hidden="true"></i>{{ form.required_sub_skills.errors.0 }}</div>
+              {% else %}
+                <div class="dg-gf-help">Pick the tools, frameworks, or disciplines that matter most. You can combine skills across categories.</div>
+              {% endif %}
+            </div>
+
+          </div>
+        </section>
+
+        {# ── STEP 3: Budget & Timeline ──────────────────────────────── #}
+        <section class="dg-gf-card" id="sec-budget" aria-labelledby="sec-budget-title">
+          <div class="dg-gf-card-head">
+            <div class="dg-gf-step-ico" aria-hidden="true"><i class="fas fa-naira-sign"></i></div>
+            <div class="dg-gf-card-head-text">
+              <div class="dg-gf-card-kicker">Step 3 of 4</div>
+              <h2 class="dg-gf-card-title" id="sec-budget-title">Budget &amp; Timeline</h2>
+              <p class="dg-gf-card-sub">Transparent pay ranges attract faster, higher-quality proposals.</p>
+            </div>
+          </div>
+
+          <div class="dg-gf-card-body">
+
+            {# Budget Type #}
+            <div class="dg-gf-field {% if form.budget_type.errors %}has-error{% endif %}" id="field-budget_type">
+              <span class="dg-gf-label" id="budgetTypeLbl">Pricing Model</span>
+              <div class="dg-gf-choices dg-gf-choices--2" role="radiogroup" aria-labelledby="budgetTypeLbl">
+                {% with bt=form.budget_type.value|default:'fixed' %}
+                  <label class="dg-gf-choice">
+                    <input type="radio" name="budget_type" value="fixed" {% if bt == 'fixed' %}checked{% endif %} data-label="Fixed Price">
+                    <span class="dg-gf-choice-ico" aria-hidden="true"><i class="fas fa-file-invoice-dollar"></i></span>
+                    <span class="dg-gf-choice-text">
+                      <strong>Fixed Price</strong>
+                      <small>One total budget for the whole project</small>
+                    </span>
+                  </label>
+                  <label class="dg-gf-choice">
+                    <input type="radio" name="budget_type" value="hourly" {% if bt == 'hourly' %}checked{% endif %} data-label="Per Hour">
+                    <span class="dg-gf-choice-ico" aria-hidden="true"><i class="fas fa-clock"></i></span>
+                    <span class="dg-gf-choice-text">
+                      <strong>Hourly Rate</strong>
+                      <small>Pay based on logged hours worked</small>
+                    </span>
+                  </label>
+                {% endwith %}
+              </div>
+              {% if form.budget_type.errors %}
+                <div class="dg-gf-error"><i class="fas fa-circle-exclamation" aria-hidden="true"></i>{{ form.budget_type.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+            {# Min / Max Budget #}
+            <div class="dg-gf-row-2">
+              <div class="dg-gf-field {% if form.budget_min.errors %}has-error{% endif %}" id="field-budget_min">
+                <label class="dg-gf-label" for="{{ form.budget_min.id_for_label }}">
+                  Minimum Budget (NGN) <span class="dg-gf-opt">Optional</span>
+                </label>
+                <div class="dg-gf-affix">
+                  <span class="dg-gf-affix-sym" aria-hidden="true">₦</span>
+                  {{ form.budget_min }}
+                </div>
+                {% if form.budget_min.errors %}
+                  <div class="dg-gf-error"><i class="fas fa-circle-exclamation" aria-hidden="true"></i>{{ form.budget_min.errors.0 }}</div>
+                {% endif %}
+              </div>
+
+              <div class="dg-gf-field {% if form.budget_max.errors %}has-error{% endif %}" id="field-budget_max">
+                <label class="dg-gf-label" for="{{ form.budget_max.id_for_label }}">
+                  Maximum Budget (NGN) <span class="dg-gf-opt">Optional</span>
+                </label>
+                <div class="dg-gf-affix">
+                  <span class="dg-gf-affix-sym" aria-hidden="true">₦</span>
+                  {{ form.budget_max }}
+                </div>
+                {% if form.budget_max.errors %}
+                  <div class="dg-gf-error"><i class="fas fa-circle-exclamation" aria-hidden="true"></i>{{ form.budget_max.errors.0 }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="dg-gf-budget-live" aria-live="polite">
+              <span>Displayed to candidates as:</span>
+              <strong id="budgetLiveText">Budget negotiable</strong>
+            </div>
+
+            {# Deadline #}
+            <div class="dg-gf-field {% if form.deadline.errors %}has-error{% endif %}" id="field-deadline">
+              <label class="dg-gf-label" for="{{ form.deadline.id_for_label }}">
+                Application Deadline <span class="dg-gf-opt">Optional</span>
+              </label>
+              <div class="dg-gf-deadline-wrap">
+                {{ form.deadline }}
+                <button type="button" class="dg-gf-mini-btn" id="clearDeadlineBtn" style="min-height:46px;padding:0 14px;">
+                  <i class="fas fa-xmark" aria-hidden="true"></i> Clear
+                </button>
+              </div>
+              {% if form.deadline.errors %}
+                <div class="dg-gf-error"><i class="fas fa-circle-exclamation" aria-hidden="true"></i>{{ form.deadline.errors.0 }}</div>
+              {% else %}
+                <div class="dg-gf-help">Your gig automatically hides from public search once this date passes.</div>
+              {% endif %}
+            </div>
+
+          </div>
+        </section>
+
+        {# ── STEP 4: Application & Publishing ───────────────────────── #}
+        <section class="dg-gf-card" id="sec-publish" aria-labelledby="sec-publish-title">
+          <div class="dg-gf-card-head">
+            <div class="dg-gf-step-ico" aria-hidden="true"><i class="fas fa-paper-plane"></i></div>
+            <div class="dg-gf-card-head-text">
+              <div class="dg-gf-card-kicker">Step 4 of 4</div>
+              <h2 class="dg-gf-card-title" id="sec-publish-title">Applications &amp; Publishing</h2>
+              <p class="dg-gf-card-sub">Choose where candidates apply and whether to go live immediately.</p>
+            </div>
+          </div>
+
+          <div class="dg-gf-card-body">
+
+            {# Application Method toggle #}
+            <div class="dg-gf-field" id="field-external_url">
+              <span class="dg-gf-label" id="applyModeLbl">How should talent apply?</span>
+              <div class="dg-gf-choices dg-gf-choices--2" role="radiogroup" aria-labelledby="applyModeLbl">
+                <label class="dg-gf-choice">
+                  <input type="radio" name="_apply_mode" value="platform" {% if not form.external_url.value and not form.external_url.errors %}checked{% endif %}>
+                  <span class="dg-gf-choice-ico" aria-hidden="true"><i class="fas fa-inbox"></i></span>
+                  <span class="dg-gf-choice-text">
+                    <strong>On TradeLink NG</strong>
+                    <small>Collect proposals, AI scores &amp; escrow</small>
+                  </span>
+                </label>
+                <label class="dg-gf-choice">
+                  <input type="radio" name="_apply_mode" value="external" {% if form.external_url.value or form.external_url.errors %}checked{% endif %}>
+                  <span class="dg-gf-choice-ico" aria-hidden="true"><i class="fas fa-arrow-up-right-from-square"></i></span>
+                  <span class="dg-gf-choice-text">
+                    <strong>External Link</strong>
+                    <small>Redirect to your careers page or form</small>
+                  </span>
+                </label>
+              </div>
+
+              <div class="dg-gf-drawer {% if form.external_url.value or form.external_url.errors %}is-open{% endif %}" id="externalUrlDrawer" style="margin-top:10px;">
+                <label class="dg-gf-label" for="{{ form.external_url.id_for_label }}" style="margin-bottom:6px;">
+                  External Application URL
+                </label>
+                {{ form.external_url }}
+                {% if form.external_url.errors %}
+                  <div class="dg-gf-error" style="margin-top:6px;"><i class="fas fa-circle-exclamation" aria-hidden="true"></i>{{ form.external_url.errors.0 }}</div>
+                {% else %}
+                  <div class="dg-gf-help" style="margin-top:6px;">Include <code>https://</code> — applicants will be sent to this link when they click Apply.</div>
+                {% endif %}
+              </div>
+            </div>
+
+            {# Publishing Status #}
+            <div class="dg-gf-field {% if form.status.errors %}has-error{% endif %}" id="field-status">
+              <span class="dg-gf-label" id="statusLbl">Publishing Status</span>
+              {% with st=form.status.value|default:'active' %}
+                <div class="dg-gf-choices dg-gf-choices--auto" role="radiogroup" aria-labelledby="statusLbl">
+                  <label class="dg-gf-choice dg-gf-choice--compact">
+                    <input type="radio" name="status" value="active" {% if st == 'active' %}checked{% endif %} data-label="Active">
+                    <span class="dg-gf-status-dot dg-gf-status-dot--active" aria-hidden="true"></span>
+                    <span class="dg-gf-choice-text">
+                      <strong>Active</strong>
+                      <small>Visible &amp; open now</small>
+                    </span>
+                  </label>
+                  <label class="dg-gf-choice dg-gf-choice--compact">
+                    <input type="radio" name="status" value="draft" {% if st == 'draft' %}checked{% endif %} data-label="Draft">
+                    <span class="dg-gf-status-dot dg-gf-status-dot--draft" aria-hidden="true"></span>
+                    <span class="dg-gf-choice-text">
+                      <strong>Draft</strong>
+                      <small>Save privately</small>
+                    </span>
+                  </label>
+                  {% if action == 'Edit' or st == 'paused' or st == 'closed' or st == 'filled' %}
+                    <label class="dg-gf-choice dg-gf-choice--compact">
+                      <input type="radio" name="status" value="paused" {% if st == 'paused' %}checked{% endif %} data-label="Paused">
+                      <span class="dg-gf-status-dot dg-gf-status-dot--paused" aria-hidden="true"></span>
+                      <span class="dg-gf-choice-text">
+                        <strong>Paused</strong>
+                        <small>Temporarily hidden</small>
+                      </span>
+                    </label>
+                    <label class="dg-gf-choice dg-gf-choice--compact">
+                      <input type="radio" name="status" value="closed" {% if st == 'closed' %}checked{% endif %} data-label="Closed">
+                      <span class="dg-gf-status-dot dg-gf-status-dot--closed" aria-hidden="true"></span>
+                      <span class="dg-gf-choice-text">
+                        <strong>Closed</strong>
+                        <small>No more proposals</small>
+                      </span>
+                    </label>
+                    <label class="dg-gf-choice dg-gf-choice--compact">
+                      <input type="radio" name="status" value="filled" {% if st == 'filled' %}checked{% endif %} data-label="Filled">
+                      <span class="dg-gf-status-dot dg-gf-status-dot--filled" aria-hidden="true"></span>
+                      <span class="dg-gf-choice-text">
+                        <strong>Filled</strong>
+                        <small>Role has been hired</small>
+                      </span>
+                    </label>
+                  {% endif %}
+                </div>
+              {% endwith %}
+              {% if form.status.errors %}
+                <div class="dg-gf-error"><i class="fas fa-circle-exclamation" aria-hidden="true"></i>{{ form.status.errors.0 }}</div>
+              {% endif %}
+            </div>
+
+          </div>
+        </section>
+
+        {# ── Sticky Submit Bar ──────────────────────────────────────── #}
+        <div class="dg-gf-actionbar">
+          <div class="dg-gf-actionbar-info">
+            <span class="dg-gf-status-dot dg-gf-status-dot--active" id="actionStatusDot" aria-hidden="true"></span>
+            <span id="actionStatusText">Will publish as <strong>Active</strong></span>
+          </div>
+          <div class="dg-gf-actionbar-btns">
+            <a href="{% if gig %}{% url 'digital:gig_detail' gig.pk %}{% else %}{% url 'digital:employer_gigs' %}{% endif %}" class="btn btn-ghost">Cancel</a>
+            <button type="submit" class="btn btn-primary" id="gigSubmitBtn">
+              <i class="fas {% if action == 'Create' %}fa-paper-plane{% else %}fa-floppy-disk{% endif %}" aria-hidden="true"></i>
+              <span>{% if action == 'Create' %}Post Gig{% else %}Save Changes{% endif %}</span>
+            </button>
           </div>
         </div>
-        <div>
-          <label class="gf-label">Max Budget (₦)</label>
-          <div class="gf-prefix-wrap">
-            <span class="gf-prefix">₦</span>
-            {{ form.budget_max }}
+
+      </div>
+
+      {# ── RIGHT STICKY SIDEBAR ─────────────────────────────────────── #}
+      <aside class="dg-gf-side" aria-label="Gig preview and checklist">
+
+        {# Live Listing Preview #}
+        <div class="dg-gf-side-card">
+          <div class="dg-gf-side-head">
+            <span><i class="fas fa-eye" aria-hidden="true"></i> Live Preview</span>
+            <span id="pvStatusBadge" style="color:var(--emerald);">Active</span>
+          </div>
+          <div class="dg-gf-side-body">
+            <img
+              src="{% if gig and gig.image %}{{ gig.image.url }}{% endif %}"
+              alt=""
+              class="dg-gf-pv-img {% if gig and gig.image %}show{% endif %}"
+              id="pvImg"
+            >
+            <div class="dg-gf-pv-badges">
+              <span class="dg-gf-pv-pill" id="pvCatBadge">Category</span>
+              <span class="dg-gf-pv-pill dg-gf-pv-pill--muted" id="pvWorkBadge">Fully Remote</span>
+              <span class="dg-gf-pv-pill dg-gf-pv-pill--ext" id="pvExtBadge" style="display:none;">
+                <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> External
+              </span>
+            </div>
+            <div class="dg-gf-pv-title is-empty" id="pvTitle">Your gig title appears here</div>
+            <div class="dg-gf-pv-budget" id="pvBudget">Budget negotiable</div>
+            <div class="dg-gf-pv-meta">
+              <span id="pvLocWrap" style="display:none;"><i class="fas fa-location-dot" aria-hidden="true"></i> <span id="pvLoc"></span></span>
+              <span id="pvDeadlineWrap" style="display:none;"><i class="fas fa-calendar" aria-hidden="true"></i> Due <span id="pvDeadline"></span></span>
+            </div>
+            <div class="dg-gf-pv-skills" id="pvSkills"></div>
           </div>
         </div>
-      </div>
 
-      {# State + Deadline #}
-      <div class="gf-row-2 gf-group">
-        <div>
-          <label class="gf-label">State (for on-site gigs)</label>
-          {{ form.state }}
+        {# Match Readiness Checklist #}
+        <div class="dg-gf-side-card">
+          <div class="dg-gf-side-head">
+            <span><i class="fas fa-brain" aria-hidden="true"></i> Match Readiness</span>
+          </div>
+          <div class="dg-gf-side-body">
+            <div class="dg-gf-ready-top">
+              <span style="font-size:.82rem;color:var(--text-2);font-weight:600;">Gig completeness</span>
+              <span class="dg-gf-ready-pct" id="readyPct">0%</span>
+            </div>
+            <div class="dg-gf-ready-bar">
+              <div class="dg-gf-ready-fill" id="readyFill" style="width:0%;"></div>
+            </div>
+            <ul class="dg-gf-check-list">
+              <li class="dg-gf-check-item" id="chk-title"><i class="fas fa-check" aria-hidden="true"></i> Clear gig title</li>
+              <li class="dg-gf-check-item" id="chk-desc"><i class="fas fa-check" aria-hidden="true"></i> Detailed description (50+ chars)</li>
+              <li class="dg-gf-check-item" id="chk-cat"><i class="fas fa-check" aria-hidden="true"></i> Skill category chosen</li>
+              <li class="dg-gf-check-item" id="chk-skills"><i class="fas fa-check" aria-hidden="true"></i> At least 1 required skill</li>
+              <li class="dg-gf-check-item" id="chk-budget"><i class="fas fa-check" aria-hidden="true"></i> Budget range provided</li>
+              <li class="dg-gf-check-item" id="chk-deadline"><i class="fas fa-check" aria-hidden="true"></i> Deadline set</li>
+            </ul>
+          </div>
         </div>
-        <div>
-          <label class="gf-label">Application Deadline</label>
-          {{ form.deadline }}
+
+        {# Section Jump Links (desktop) #}
+        <div class="dg-gf-side-card dg-gf-jump-card">
+          <div class="dg-gf-side-head">
+            <span><i class="fas fa-compass" aria-hidden="true"></i> Jump to Section</span>
+          </div>
+          <nav class="dg-gf-jump" aria-label="Form sections">
+            <a href="#sec-overview"><span class="num">1</span> Role &amp; Scope</a>
+            <a href="#sec-skills"><span class="num">2</span> Category, Work &amp; Skills</a>
+            <a href="#sec-budget"><span class="num">3</span> Budget &amp; Timeline</a>
+            <a href="#sec-publish"><span class="num">4</span> Applications &amp; Publish</a>
+          </nav>
         </div>
-      </div>
 
-      {# External Application URL (optional) #}
-      <div class="gf-group" style="background: rgba(6,182,212,.04); border: 1px dashed rgba(6,182,212,.3); border-radius: var(--r-lg); padding: 16px 18px;">
-        <label class="gf-label" style="display:flex;align-items:center;gap:6px;">
-          <i class="fas fa-external-link-alt" style="color:#06B6D4;"></i>
-          <span>External Application URL</span>
-          <span style="font-weight:400;color:var(--text-3);font-size:0.8rem;">(Optional)</span>
-        </label>
-        {{ form.external_url }}
-        <div class="gf-help" style="color:var(--text-2);margin-top:6px;line-height:1.5;">
-          <strong>Have an external job link?</strong> Enter the full URL here (e.g., <code>https://company.com/careers/apply</code>). Applicants will be directed to apply on your website instead of within TradeLink NG.
-          <br><span style="color:var(--text-3);">Leave this field empty if you want digital workers to submit their proposals directly through this platform.</span>
-        </div>
-        {% if form.external_url.errors %}<div class="gf-error">{{ form.external_url.errors.0 }}</div>{% endif %}
-      </div>
-
-      {# Status #}
-      <div class="gf-group">
-        <label class="gf-label">Status</label>
-        {{ form.status }}
-        <div class="gf-help">Set to <strong>Active</strong> to publish immediately, or <strong>Draft</strong> to save and publish later.</div>
-      </div>
-
-      {% if form.non_field_errors %}
-        <div class="gf-nfe">{{ form.non_field_errors }}</div>
-      {% endif %}
-
-      <div class="gf-actions">
-        <button type="submit" class="btn btn-primary">
-          <i class="fas fa-paper-plane"></i>
-          {% if action == 'Create' %}Post Gig{% else %}Save Changes{% endif %}
-        </button>
-        <a href="{% url 'digital:gig_list' %}" class="btn btn-ghost">Cancel</a>
-      </div>
-    </form>
-  </div>
-
+      </aside>
+    </div>
+  </form>
 </div>
-</div>
+{% endblock %}
+
+{% block dg_scripts %}
+<script>
+(function () {
+  var form = document.getElementById('gigForm');
+  if (!form) return;
+
+  var titleInput    = document.getElementById('id_title');
+  var descInput     = document.getElementById('id_description');
+  var catSelect     = document.getElementById('id_category');
+  var stateSelect   = document.getElementById('id_state');
+  var budgetMin     = document.getElementById('id_budget_min');
+  var budgetMax     = document.getElementById('id_budget_max');
+  var deadlineInput = document.getElementById('id_deadline');
+  var extUrlInput   = document.getElementById('id_external_url');
+  var submitBtn     = document.getElementById('gigSubmitBtn');
+
+  var titleCounter  = document.getElementById('titleCounter');
+  var descCounter   = document.getElementById('descCounter');
+  var budgetLive    = document.getElementById('budgetLiveText');
+
+  var stateBox      = document.getElementById('stateBox');
+  var stateBadge    = document.getElementById('stateBadge');
+  var stateHelp     = document.getElementById('stateHelp');
+
+  var extDrawer     = document.getElementById('externalUrlDrawer');
+  var actionDot     = document.getElementById('actionStatusDot');
+  var actionText    = document.getElementById('actionStatusText');
+
+  // Preview elements
+  var pvTitle        = document.getElementById('pvTitle');
+  var pvCatBadge     = document.getElementById('pvCatBadge');
+  var pvWorkBadge    = document.getElementById('pvWorkBadge');
+  var pvExtBadge     = document.getElementById('pvExtBadge');
+  var pvBudget       = document.getElementById('pvBudget');
+  var pvLocWrap      = document.getElementById('pvLocWrap');
+  var pvLoc          = document.getElementById('pvLoc');
+  var pvDeadlineWrap = document.getElementById('pvDeadlineWrap');
+  var pvDeadline     = document.getElementById('pvDeadline');
+  var pvSkills       = document.getElementById('pvSkills');
+  var pvStatusBadge  = document.getElementById('pvStatusBadge');
+  var pvImg          = document.getElementById('pvImg');
+
+  // Readiness elements
+  var readyPct  = document.getElementById('readyPct');
+  var readyFill = document.getElementById('readyFill');
+
+  // ── Helpers ──────────────────────────────────────────────────────────
+  function getChecked(name) {
+    return form.querySelector('input[name="' + name + '"]:checked');
+  }
+  function fmtNaira(val) {
+    var num = parseFloat(val);
+    if (isNaN(num) || num <= 0) return '';
+    return '₦' + Math.round(num).toLocaleString('en-NG');
+  }
+  function fmtBytes(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / 1048576).toFixed(1) + ' MB';
+  }
+  function setCheck(id, done) {
+    var el = document.getElementById(id);
+    if (el) el.classList.toggle('is-done', !!done);
+    return done ? 1 : 0;
+  }
+
+  // ── Counters & section starter buttons ───────────────────────────────
+  function updateCounters() {
+    if (titleInput && titleCounter) {
+      var tl = titleInput.value.length;
+      titleCounter.textContent = tl + ' / 200';
+      titleCounter.classList.toggle('is-warn', tl >= 175);
+    }
+    if (descInput && descCounter) {
+      var dl = descInput.value.trim().length;
+      descCounter.textContent = dl + ' chars';
+      descCounter.classList.toggle('is-good', dl >= 50);
+    }
+  }
+
+  document.querySelectorAll('[data-insert]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (!descInput) return;
+      var snippet = btn.getAttribute('data-insert') || '';
+      var current = descInput.value;
+      descInput.value = current ? current + snippet : snippet.replace(/^\s+/, '');
+      descInput.focus();
+      descInput.setSelectionRange(descInput.value.length, descInput.value.length);
+      updateAll();
+    });
+  });
+
+  // ── Image dropzone & preview ─────────────────────────────────────────
+  var dropzone   = document.getElementById('imageDropzone');
+  var fileInput  = document.getElementById('id_image');
+  var clearCheck = document.getElementById('image-clear_id');
+  var thumb      = document.getElementById('imagePreviewThumb');
+  var nameEl     = document.getElementById('imagePreviewName');
+  var sizeEl     = document.getElementById('imagePreviewSize');
+  var replaceBtn = document.getElementById('imageReplaceBtn');
+  var removeBtn  = document.getElementById('imageRemoveBtn');
+
+  function showFilePreview(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      if (thumb) thumb.src = e.target.result;
+      if (pvImg) { pvImg.src = e.target.result; pvImg.classList.add('show'); }
+      if (nameEl) nameEl.textContent = file.name;
+      if (sizeEl) sizeEl.textContent = fmtBytes(file.size) + ' • Ready to upload';
+      if (dropzone) dropzone.classList.add('has-image');
+      if (clearCheck) clearCheck.checked = false;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  if (fileInput) {
+    fileInput.addEventListener('change', function () {
+      if (fileInput.files && fileInput.files[0]) showFilePreview(fileInput.files[0]);
+    });
+  }
+  if (replaceBtn && fileInput) {
+    replaceBtn.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      fileInput.click();
+    });
+  }
+  if (removeBtn && fileInput) {
+    removeBtn.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      fileInput.value = '';
+      if (clearCheck) clearCheck.checked = true;
+      if (thumb) thumb.removeAttribute('src');
+      if (pvImg) { pvImg.removeAttribute('src'); pvImg.classList.remove('show'); }
+      if (dropzone) dropzone.classList.remove('has-image');
+    });
+  }
+  if (dropzone) {
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      dropzone.addEventListener(ev, function (e) {
+        e.preventDefault();
+        dropzone.classList.add('is-dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      dropzone.addEventListener(ev, function (e) {
+        e.preventDefault();
+        dropzone.classList.remove('is-dragover');
+      });
+    });
+    dropzone.addEventListener('drop', function (e) {
+      var files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files[0] && fileInput) {
+        try {
+          var dt = new DataTransfer();
+          dt.items.add(files[0]);
+          fileInput.files = dt.files;
+        } catch (err) {}
+        showFilePreview(files[0]);
+      }
+    });
+  }
+
+  // ── Skills filter, search & selected tray ────────────────────────────
+  var skillsSearch = document.getElementById('skillsSearch');
+  var showAllBtn   = document.getElementById('skillsShowAllBtn');
+  var countBadge   = document.getElementById('skillsCountBadge');
+  var tray         = document.getElementById('selectedSkillsTray');
+  var emptyMsg     = document.getElementById('skillsEmptyMsg');
+  var chips        = Array.prototype.slice.call(document.querySelectorAll('.dg-gf-skill-chip'));
+  var showAll      = false;
+
+  function renderSelectedSkills() {
+    if (!tray || !pvSkills) return;
+    tray.innerHTML = '';
+    pvSkills.innerHTML = '';
+    var selected = [];
+
+    chips.forEach(function (chip) {
+      var cb = chip.querySelector('input[type="checkbox"]');
+      var ico = chip.querySelector('.dg-gf-chip-ico');
+      var checked = cb && cb.checked;
+      if (ico) {
+        ico.classList.toggle('fa-check', !!checked);
+        ico.classList.toggle('fa-plus', !checked);
+      }
+      if (checked) selected.push(chip);
+    });
+
+    if (countBadge) countBadge.textContent = selected.length + ' selected';
+    tray.classList.toggle('has-items', selected.length > 0);
+
+    selected.forEach(function (chip) {
+      var label = chip.getAttribute('data-label') || '';
+      var pill = document.createElement('span');
+      pill.className = 'dg-gf-sel-pill';
+      pill.textContent = label;
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.setAttribute('aria-label', 'Remove ' + label);
+      rm.innerHTML = '<i class="fas fa-xmark" aria-hidden="true"></i>';
+      rm.addEventListener('click', function () {
+        var cb = chip.querySelector('input[type="checkbox"]');
+        if (cb) cb.checked = false;
+        renderSelectedSkills();
+        updateReadiness();
+      });
+      pill.appendChild(rm);
+      tray.appendChild(pill);
+    });
+
+    selected.slice(0, 6).forEach(function (chip) {
+      var p = document.createElement('span');
+      p.className = 'dg-gf-pv-skill';
+      p.textContent = chip.getAttribute('data-label') || '';
+      pvSkills.appendChild(p);
+    });
+    if (selected.length > 6) {
+      var more = document.createElement('span');
+      more.className = 'dg-gf-pv-skill';
+      more.textContent = '+' + (selected.length - 6) + ' more';
+      pvSkills.appendChild(more);
+    }
+  }
+
+  function filterSkillChips() {
+    var catId = catSelect ? catSelect.value : '';
+    var q = skillsSearch ? skillsSearch.value.trim().toLowerCase() : '';
+    var visible = 0;
+
+    if (showAllBtn) {
+      showAllBtn.style.display = catId ? 'inline-flex' : 'none';
+      showAllBtn.classList.toggle('is-on', showAll);
+      showAllBtn.textContent = showAll ? 'Category only' : 'Show all';
+    }
+
+    chips.forEach(function (chip) {
+      var matchesCat = !catId || showAll || !!q || chip.getAttribute('data-cat') === catId;
+      var matchesQ = !q ||
+        (chip.getAttribute('data-name') || '').indexOf(q) !== -1 ||
+        (chip.getAttribute('data-cat-name') || '').indexOf(q) !== -1;
+      var show = matchesCat && matchesQ;
+      chip.classList.toggle('is-hidden', !show);
+      if (show) visible++;
+    });
+
+    if (emptyMsg) emptyMsg.classList.toggle('show', visible === 0);
+  }
+
+  if (skillsSearch) skillsSearch.addEventListener('input', filterSkillChips);
+  if (showAllBtn) {
+    showAllBtn.addEventListener('click', function () {
+      showAll = !showAll;
+      filterSkillChips();
+    });
+  }
+  chips.forEach(function (chip) {
+    var cb = chip.querySelector('input[type="checkbox"]');
+    if (cb) {
+      cb.addEventListener('change', function () {
+        renderSelectedSkills();
+        updateReadiness();
+      });
+    }
+  });
+
+  // ── Work type & state helper ─────────────────────────────────────────
+  function updateWorkType() {
+    var wt = getChecked('work_type');
+    var val = wt ? wt.value : 'remote';
+    var lbl = wt ? wt.getAttribute('data-label') : 'Fully Remote';
+    if (pvWorkBadge) pvWorkBadge.textContent = lbl;
+
+    var needsLoc = val === 'onsite' || val === 'hybrid';
+    if (stateBox) stateBox.classList.toggle('is-needed', needsLoc);
+    if (stateBadge) {
+      stateBadge.textContent = needsLoc ? 'Recommended for ' + lbl.toLowerCase() : 'Optional for remote';
+    }
+    if (stateHelp) {
+      stateHelp.textContent = needsLoc
+        ? 'Specify the Nigerian state where on-site attendance is expected.'
+        : 'Leave blank if talent can be based anywhere in Nigeria.';
+    }
+
+    if (stateSelect && stateSelect.value && pvLocWrap && pvLoc) {
+      pvLoc.textContent = stateSelect.options[stateSelect.selectedIndex].text;
+      pvLocWrap.style.display = 'inline-flex';
+    } else if (pvLocWrap) {
+      pvLocWrap.style.display = 'none';
+    }
+  }
+
+  // ── Budget display ───────────────────────────────────────────────────
+  function updateBudget() {
+    var bt = getChecked('budget_type');
+    var suffix = bt && bt.value === 'hourly' ? ' / hr' : '';
+    var lo = budgetMin ? fmtNaira(budgetMin.value) : '';
+    var hi = budgetMax ? fmtNaira(budgetMax.value) : '';
+    var text = 'Budget negotiable';
+    if (lo && hi) text = lo + ' – ' + hi + suffix;
+    else if (hi) text = 'Up to ' + hi + suffix;
+    else if (lo) text = 'From ' + lo + suffix;
+    if (budgetLive) budgetLive.textContent = text;
+    if (pvBudget) pvBudget.textContent = text;
+  }
+
+  // ── External URL mode ────────────────────────────────────────────────
+  function updateApplyMode(focusInput) {
+    var mode = getChecked('_apply_mode');
+    var isExt = mode && mode.value === 'external';
+    if (extDrawer) extDrawer.classList.toggle('is-open', !!isExt);
+    if (pvExtBadge) pvExtBadge.style.display = isExt ? 'inline-flex' : 'none';
+    if (focusInput && isExt && extUrlInput) {
+      setTimeout(function () { extUrlInput.focus(); }, 60);
+    }
+    if (!isExt && extUrlInput) {
+      extUrlInput.value = '';
+    }
+  }
+
+  // ── Status display ───────────────────────────────────────────────────
+  var statusMeta = {
+    active: { color: 'var(--emerald)', cls: 'dg-gf-status-dot--active', desc: 'Will publish as <strong>Active</strong>' },
+    draft:  { color: 'var(--amber)',   cls: 'dg-gf-status-dot--draft',  desc: 'Will be saved privately as <strong>Draft</strong>' },
+    paused: { color: 'var(--sky)',     cls: 'dg-gf-status-dot--paused', desc: 'Status set to <strong>Paused</strong>' },
+    closed: { color: 'var(--dg-red)',  cls: 'dg-gf-status-dot--closed', desc: 'Status set to <strong>Closed</strong>' },
+    filled: { color: 'var(--dg-v)',    cls: 'dg-gf-status-dot--filled', desc: 'Status set to <strong>Filled</strong>' }
+  };
+  function updateStatus() {
+    var st = getChecked('status');
+    var val = st ? st.value : 'active';
+    var info = statusMeta[val] || statusMeta.active;
+    if (actionDot) actionDot.className = 'dg-gf-status-dot ' + info.cls;
+    if (actionText) actionText.innerHTML = info.desc;
+    if (pvStatusBadge) {
+      pvStatusBadge.textContent = st ? st.getAttribute('data-label') : 'Active';
+      pvStatusBadge.style.color = info.color;
+    }
+  }
+
+  // ── Preview text & Readiness score ───────────────────────────────────
+  function updatePreview() {
+    if (pvTitle && titleInput) {
+      var t = titleInput.value.trim();
+      pvTitle.textContent = t || 'Your gig title appears here';
+      pvTitle.classList.toggle('is-empty', !t);
+    }
+    if (pvCatBadge && catSelect) {
+      var hasCat = !!catSelect.value;
+      pvCatBadge.textContent = hasCat ? catSelect.options[catSelect.selectedIndex].text : 'Category';
+    }
+    if (pvDeadlineWrap && pvDeadline && deadlineInput) {
+      if (deadlineInput.value) {
+        pvDeadline.textContent = deadlineInput.value;
+        pvDeadlineWrap.style.display = 'inline-flex';
+      } else {
+        pvDeadlineWrap.style.display = 'none';
+      }
+    }
+  }
+
+  function updateReadiness() {
+    var done = 0;
+    done += setCheck('chk-title', titleInput && titleInput.value.trim().length >= 5);
+    done += setCheck('chk-desc', descInput && descInput.value.trim().length >= 50);
+    done += setCheck('chk-cat', catSelect && !!catSelect.value);
+    done += setCheck('chk-skills', form.querySelectorAll('input[name="required_sub_skills"]:checked').length > 0);
+    done += setCheck('chk-budget', (budgetMin && parseFloat(budgetMin.value) > 0) || (budgetMax && parseFloat(budgetMax.value) > 0));
+    done += setCheck('chk-deadline', deadlineInput && !!deadlineInput.value);
+    var pct = Math.round((done / 6) * 100);
+    if (readyPct) readyPct.textContent = pct + '%';
+    if (readyFill) readyFill.style.width = pct + '%';
+  }
+
+  function updateAll() {
+    updateCounters();
+    updateWorkType();
+    updateBudget();
+    updateStatus();
+    updatePreview();
+    updateReadiness();
+  }
+
+  // ── Bind listeners ───────────────────────────────────────────────────
+  [titleInput, descInput, budgetMin, budgetMax, deadlineInput].forEach(function (el) {
+    if (el) el.addEventListener('input', updateAll);
+    if (el) el.addEventListener('change', updateAll);
+  });
+  if (catSelect) {
+    catSelect.addEventListener('change', function () {
+      showAll = false;
+      filterSkillChips();
+      updateAll();
+    });
+  }
+  if (stateSelect) stateSelect.addEventListener('change', updateAll);
+
+  form.querySelectorAll('input[name="work_type"], input[name="budget_type"], input[name="status"]').forEach(function (r) {
+    r.addEventListener('change', updateAll);
+  });
+  form.querySelectorAll('input[name="_apply_mode"]').forEach(function (r) {
+    r.addEventListener('change', function () { updateApplyMode(true); });
+  });
+
+  var clearDeadlineBtn = document.getElementById('clearDeadlineBtn');
+  if (clearDeadlineBtn && deadlineInput) {
+    clearDeadlineBtn.addEventListener('click', function () {
+      deadlineInput.value = '';
+      updateAll();
+    });
+  }
+
+  // Double-submit guard
+  form.addEventListener('submit', function () {
+    if (!submitBtn) return;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> <span>Saving...</span>';
+  });
+
+  // Scroll error summary into view if validation failed
+  var errSum = document.getElementById('gfErrorSummary');
+  if (errSum) {
+    errSum.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  // Initial sync
+  filterSkillChips();
+  renderSelectedSkills();
+  updateApplyMode(false);
+  updateAll();
+})();
+</script>
 {% endblock %}

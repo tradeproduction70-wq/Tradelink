@@ -1032,16 +1032,45 @@ class CVApplyProfileView(DigitalWorkerRequiredMixin, View):
 #  EMPLOYER VIEWS
 # ──────────────────────────────────────────────────────────────────────────────
 
+def _gig_form_context(form, action: str, gig=None, selected_sub_skill_ids=None):
+    """Shared context for DigitalGigCreateView and DigitalGigEditView."""
+    from django.db.models import Prefetch
+
+    categories = DigitalSkillCategory.objects.filter(is_active=True).order_by(
+        'display_order', 'name'
+    ).prefetch_related(
+        Prefetch(
+            'sub_skills',
+            queryset=DigitalSubSkill.objects.filter(is_active=True).order_by('name'),
+        )
+    )
+    if selected_sub_skill_ids is None:
+        if form.is_bound:
+            selected_sub_skill_ids = [str(x) for x in form.data.getlist('required_sub_skills')]
+        elif gig is not None:
+            selected_sub_skill_ids = [
+                str(x) for x in gig.required_sub_skills.values_list('id', flat=True)
+            ]
+        else:
+            selected_sub_skill_ids = []
+
+    return {
+        'form':                   form,
+        'gig':                    gig,
+        'action':                 action,
+        'categories':             categories,
+        'selected_sub_skill_ids': set(selected_sub_skill_ids),
+        'today_iso':              timezone.now().date().isoformat(),
+    }
+
+
 class DigitalGigCreateView(EmployerRequiredMixin, View):
     """Employer posts a new digital gig."""
     template_name = 'digital_skills/gigs/gig_form.html'
 
     def get(self, request):
         form = DigitalGigForm()
-        return render(request, self.template_name, {
-            'form':   form,
-            'action': 'Create',
-        })
+        return render(request, self.template_name, _gig_form_context(form, 'Create'))
 
     def post(self, request):
         form = DigitalGigForm(request.POST, request.FILES)
@@ -1052,7 +1081,7 @@ class DigitalGigCreateView(EmployerRequiredMixin, View):
             form.save_m2m()
             messages.success(request, '✅ Gig posted! Digital workers can now discover and apply.')
             return redirect('digital:gig_detail', pk=gig.pk)
-        return render(request, self.template_name, {'form': form, 'action': 'Create'})
+        return render(request, self.template_name, _gig_form_context(form, 'Create'))
 
 
 class DigitalGigEditView(EmployerRequiredMixin, View):
@@ -1065,7 +1094,7 @@ class DigitalGigEditView(EmployerRequiredMixin, View):
     def get(self, request, pk):
         gig  = self.get_gig(pk)
         form = DigitalGigForm(instance=gig)
-        return render(request, self.template_name, {'form': form, 'gig': gig, 'action': 'Edit'})
+        return render(request, self.template_name, _gig_form_context(form, 'Edit', gig=gig))
 
     def post(self, request, pk):
         gig  = self.get_gig(pk)
@@ -1074,7 +1103,7 @@ class DigitalGigEditView(EmployerRequiredMixin, View):
             form.save()
             messages.success(request, '✅ Gig updated.')
             return redirect('digital:gig_detail', pk=pk)
-        return render(request, self.template_name, {'form': form, 'gig': gig, 'action': 'Edit'})
+        return render(request, self.template_name, _gig_form_context(form, 'Edit', gig=gig))
 
 
 class DigitalGigDeleteView(EmployerRequiredMixin, View):

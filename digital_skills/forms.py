@@ -151,30 +151,80 @@ class DigitalGigForm(forms.ModelForm):
             'external_url',
         ]
         widgets = {
-            'title':              forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Design a logo for my fintech startup'}),
-            'description':        forms.Textarea(attrs={'class': 'form-control', 'rows': 6}),
-            'image':              forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
-            'category':           forms.Select(attrs={'class': 'form-select'}),
+            'title': forms.TextInput(attrs={
+                'class': 'dg-input',
+                'placeholder': 'e.g. Design a modern logo and brand kit for my fintech startup',
+                'maxlength': '200',
+            }),
+            'description': forms.Textarea(attrs={
+                'class': 'dg-input',
+                'rows': 6,
+                'placeholder': 'Outline deliverables, goals, timeline, and what makes a great fit...',
+            }),
+            'image': forms.ClearableFileInput(attrs={
+                'accept': 'image/*',
+                'class': 'dg-gf-file-native',
+            }),
+            'category': forms.Select(attrs={'class': 'dg-select'}),
             'required_sub_skills': forms.CheckboxSelectMultiple(),
-            'budget_type':        forms.Select(attrs={'class': 'form-select'}),
-            'budget_min':         forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '0.00', 'min': '0'}),
-            'budget_max':         forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '0.00', 'min': '0'}),
-            'work_type':          forms.Select(attrs={'class': 'form-select'}),
-            'state':              forms.Select(attrs={'class': 'form-select'}),
-            'deadline':           forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
-            'status':             forms.Select(attrs={'class': 'form-select'}),
-            'external_url':       forms.URLInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'https://company.com/jobs/apply  (leave blank for on-platform applications)',
+            'budget_type': forms.Select(attrs={'class': 'dg-select'}),
+            'budget_min': forms.NumberInput(attrs={
+                'class': 'dg-input',
+                'placeholder': 'e.g. 50000',
+                'min': '0',
+                'step': 'any',
+                'inputmode': 'decimal',
+            }),
+            'budget_max': forms.NumberInput(attrs={
+                'class': 'dg-input',
+                'placeholder': 'e.g. 150000',
+                'min': '0',
+                'step': 'any',
+                'inputmode': 'decimal',
+            }),
+            'work_type': forms.Select(attrs={'class': 'dg-select'}),
+            'state': forms.Select(attrs={'class': 'dg-select'}),
+            'deadline': forms.DateInput(attrs={
+                'class': 'dg-input',
+                'type': 'date',
+            }),
+            'status': forms.Select(attrs={'class': 'dg-select'}),
+            'external_url': forms.URLInput(attrs={
+                'class': 'dg-input',
+                'placeholder': 'https://company.com/careers/apply',
             }),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['category'].empty_label = '— Select a skill category —'
+        self.fields['category'].queryset = DigitalSkillCategory.objects.filter(
+            is_active=True
+        ).order_by('display_order', 'name')
+        self.fields['required_sub_skills'].queryset = DigitalSubSkill.objects.filter(
+            is_active=True
+        ).select_related('category').order_by('category__display_order', 'category__name', 'name')
+        if not self.is_bound and not self.instance.pk:
+            self.fields['status'].initial = DigitalGig.Status.ACTIVE
+
+    def clean_budget_min(self):
+        val = self.cleaned_data.get('budget_min')
+        if val is not None and val < 0:
+            raise forms.ValidationError('Minimum budget cannot be negative.')
+        return val
+
+    def clean_budget_max(self):
+        val = self.cleaned_data.get('budget_max')
+        if val is not None and val < 0:
+            raise forms.ValidationError('Maximum budget cannot be negative.')
+        return val
 
     def clean(self):
         cleaned = super().clean()
         bmin = cleaned.get('budget_min')
         bmax = cleaned.get('budget_max')
-        if bmin and bmax and bmin > bmax:
-            raise forms.ValidationError('Budget minimum cannot exceed budget maximum.')
+        if bmin is not None and bmax is not None and bmin > bmax:
+            self.add_error('budget_max', 'Maximum budget must be greater than or equal to minimum budget.')
         return cleaned
 
 

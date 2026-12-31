@@ -41,7 +41,7 @@ SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-production-fallback-k
 DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
 if DEBUG:
-    ALLOWED_HOSTS = ["127.0.0.1", "localhost", "192.168.43.77", "172.21.24.77", "10.203.171.77", "10.210.233.77", "10.44.242.77", "10.180.186.77", "192.168.50.77", "10.120.129.77", "10.108.245.77", "10.209.118.77"]
+    ALLOWED_HOSTS = ["127.0.0.1", "localhost", "192.168.43.77", "172.21.24.77", "10.203.171.77", "10.210.233.77", "10.44.242.77", "10.180.186.77", "192.168.50.77", "10.120.129.77", "10.108.245.77", "10.209.118.77", "10.13.139.77"]
 else:
     raw_hosts = os.environ.get('ALLOWED_HOSTS', '')
     ALLOWED_HOSTS = [h.strip() for h in raw_hosts.split(',') if h.strip()] if raw_hosts else ["*"]

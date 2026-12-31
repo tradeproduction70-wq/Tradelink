@@ -614,3 +614,119 @@ class CVUploadOCRAndRecommendationTests(TestCase):
         self.assertIn('CV OCR', dash_html)
 
 
+class DigitalGigFormViewTests(TestCase):
+
+    def setUp(self):
+        self.cat_design = DigitalSkillCategory.objects.create(
+            name='UI/UX Design', slug='uiux-form-test',
+        )
+        self.skill_figma = DigitalSubSkill.objects.create(
+            category=self.cat_design, name='Figma', slug='figma-form-test',
+        )
+        self.skill_proto = DigitalSubSkill.objects.create(
+            category=self.cat_design, name='Prototyping', slug='proto-form-test',
+        )
+        self.emp_user = User.objects.create_user(
+            username='form_emp', email='form_emp@test.ng', password='pass',
+            account_type='employer',
+        )
+        self.employer, _ = EmployerProfile.objects.update_or_create(
+            user=self.emp_user,
+            defaults={'company_name': 'Design Studio NG', 'state': 'lagos'},
+        )
+        self.client = Client(HTTP_HOST='127.0.0.1')
+        self.client.force_login(self.emp_user)
+
+    @patch('digital_skills.tasks.compute_digital_gig_embedding_task.delay')
+    def test_gig_create_get_and_post_valid(self, _):
+        url = reverse('digital:gig_create')
+        r_get = self.client.get(url)
+        self.assertEqual(r_get.status_code, 200)
+        self.assertContains(r_get, 'Post a Digital Gig')
+        self.assertContains(r_get, 'Live Preview')
+        self.assertContains(r_get, 'Figma')
+        self.assertContains(r_get, 'dg-gf-actionbar')
+
+        r_post = self.client.post(url, data={
+            'title': 'Redesign Mobile Banking App',
+            'description': 'Need a senior product designer to redesign 15 mobile banking screens in Figma with interactive prototypes.',
+            'category': str(self.cat_design.pk),
+            'required_sub_skills': [str(self.skill_figma.pk), str(self.skill_proto.pk)],
+            'work_type': DigitalGig.WorkType.HYBRID,
+            'state': 'lagos',
+            'budget_type': DigitalGig.BudgetType.FIXED,
+            'budget_min': '150000',
+            'budget_max': '300000',
+            'deadline': '2027-02-28',
+            'status': DigitalGig.Status.ACTIVE,
+            'external_url': '',
+        })
+        self.assertEqual(r_post.status_code, 302)
+        gig = DigitalGig.objects.get(title='Redesign Mobile Banking App')
+        self.assertEqual(gig.work_type, DigitalGig.WorkType.HYBRID)
+        self.assertEqual(gig.state, 'lagos')
+        self.assertEqual(gig.required_sub_skills.count(), 2)
+        self.assertEqual(gig.status, DigitalGig.Status.ACTIVE)
+
+    def test_gig_create_invalid_budget_preserves_skills_and_shows_error(self):
+        url = reverse('digital:gig_create')
+        r_post = self.client.post(url, data={
+            'title': 'Invalid Budget Gig',
+            'description': 'Description long enough for validation check on budget range.',
+            'category': str(self.cat_design.pk),
+            'required_sub_skills': [str(self.skill_figma.pk)],
+            'work_type': DigitalGig.WorkType.REMOTE,
+            'budget_type': DigitalGig.BudgetType.FIXED,
+            'budget_min': '500000',
+            'budget_max': '100000',
+            'status': DigitalGig.Status.ACTIVE,
+        })
+        self.assertEqual(r_post.status_code, 200)
+        self.assertContains(r_post, 'gfErrorSummary')
+        self.assertContains(r_post, 'Maximum budget must be greater than or equal to minimum budget.')
+        self.assertIn(str(self.skill_figma.pk), r_post.context['selected_sub_skill_ids'])
+
+    @patch('digital_skills.tasks.compute_digital_gig_embedding_task.delay')
+    def test_gig_edit_get_and_post_updates_gig(self, _):
+        gig = DigitalGig.objects.create(
+            employer=self.employer,
+            title='Original Gig Title',
+            description='Original description for testing the edit gig template.',
+            category=self.cat_design,
+            work_type=DigitalGig.WorkType.REMOTE,
+            budget_type=DigitalGig.BudgetType.FIXED,
+            status=DigitalGig.Status.DRAFT,
+        )
+        gig.required_sub_skills.add(self.skill_figma)
+
+        url = reverse('digital:gig_edit', kwargs={'pk': gig.pk})
+        r_get = self.client.get(url)
+        self.assertEqual(r_get.status_code, 200)
+        self.assertContains(r_get, 'Edit Digital Gig')
+        self.assertContains(r_get, 'Save Changes')
+        self.assertContains(r_get, 'Paused')
+        self.assertIn(str(self.skill_figma.pk), r_get.context['selected_sub_skill_ids'])
+
+        r_post = self.client.post(url, data={
+            'title': 'Updated Gig Title',
+            'description': 'Updated description with clear deliverables and Figma specs.',
+            'category': str(self.cat_design.pk),
+            'required_sub_skills': [str(self.skill_proto.pk)],
+            'work_type': DigitalGig.WorkType.ONSITE,
+            'state': 'fct',
+            'budget_type': DigitalGig.BudgetType.HOURLY,
+            'budget_min': '15000',
+            'budget_max': '25000',
+            'status': DigitalGig.Status.PAUSED,
+            'external_url': 'https://example.com/apply',
+        })
+        self.assertEqual(r_post.status_code, 302)
+        gig.refresh_from_db()
+        self.assertEqual(gig.title, 'Updated Gig Title')
+        self.assertEqual(gig.status, DigitalGig.Status.PAUSED)
+        self.assertEqual(gig.budget_type, DigitalGig.BudgetType.HOURLY)
+        self.assertEqual(gig.external_url, 'https://example.com/apply')
+        self.assertEqual(list(gig.required_sub_skills.values_list('slug', flat=True)), ['proto-form-test'])
+
+
+

@@ -67,7 +67,6 @@
   padding-top: var(--nav-h);
   background: var(--ed-bg);
   position: relative;
-  z-index: 1;
 }
 
 /* ── Sidebar ────────────────────────────────────────────────────────── */
@@ -921,7 +920,7 @@
   position: fixed;
   inset: var(--nav-h) 0 0 0;
   background: rgba(0, 0, 0, 0.52);
-  z-index: 499;
+  z-index: 900;
 }
 
 .ed-overlay.active { display: block; }
@@ -940,7 +939,8 @@
     top: var(--nav-h);
     width: 264px;
     height: calc(100vh - var(--nav-h));
-    z-index: 500;
+    height: calc(100dvh - var(--nav-h));
+    z-index: 910;
     transition: left 0.25s ease;
     box-shadow: var(--ed-shadow-hover);
   }

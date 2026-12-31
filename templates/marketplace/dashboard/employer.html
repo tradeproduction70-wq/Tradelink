@@ -552,6 +552,12 @@ function closeEdSidebar() {
   document.getElementById('edOverlay').classList.remove('active');
   document.body.style.overflow = '';
 }
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') closeEdSidebar();
+});
+window.addEventListener('resize', function () {
+  if (window.innerWidth > 880) closeEdSidebar();
+});
 function edToggleJob(btn) {
   const url = btn.dataset.toggleUrl;
   const csrf = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
