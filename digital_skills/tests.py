@@ -849,6 +849,14 @@ class ExternalDigitalGigAndCurrencyTests(TestCase):
         self.assertEqual(ld['baseSalary']['currency'], 'USD')
 
         client = Client(HTTP_HOST='127.0.0.1')
+        from django.core.cache import cache
+        cache.clear()
+        r_home = client.get('/')
+        self.assertEqual(r_home.status_code, 200)
+        self.assertContains(r_home, 'Software Engineer at Resend')
+        self.assertContains(r_home, 'External Employer')
+        self.assertContains(r_home, '$80,000 – $120,000')
+
         r_list = client.get(reverse('digital:gig_list'))
         self.assertEqual(r_list.status_code, 200)
         self.assertContains(r_list, 'Software Engineer at Resend')

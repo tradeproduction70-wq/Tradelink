@@ -320,7 +320,7 @@
               <div style="min-width:0;flex:1;">
                 <div class="hp-job-title">{{ gig.title }}</div>
                 <div class="hp-job-sub">
-                  <span>{{ gig.employer.company_name|default:gig.employer.user.username }}</span>
+                  <span>{{ gig.employer_display }}</span>
                   <span>· {{ gig.get_work_type_display }}</span>
                   {% if gig.state %}<span>· {{ gig.get_state_display }}</span>{% endif %}
                   <span>· {{ gig.created|timesince }} ago</span>
@@ -333,7 +333,7 @@
             <div class="hp-chip-row" style="margin-top:14px;">
               {% if gig.category %}<span class="hp-chip hp-chip--violet">{{ gig.category.name }}</span>{% endif %}
               <span class="hp-chip">{{ gig.get_budget_type_display }}</span>
-              {% if gig.employer.is_verified %}<span class="hp-chip hp-chip--green"><i class="fas fa-check-circle"></i> Verified</span>{% endif %}
+              {% if gig.employer and gig.employer.is_verified %}<span class="hp-chip hp-chip--green"><i class="fas fa-check-circle"></i> Verified</span>{% endif %}
               <span class="hp-chip hp-chip--green"><i class="fas fa-shield-alt"></i> Escrow Ready</span>
             </div>
           </div>
