@@ -436,6 +436,12 @@ class DigitalGig(models.Model):
         FIXED  = 'fixed',  'Fixed Price'
         HOURLY = 'hourly', 'Per Hour'
 
+    class Currency(models.TextChoices):
+        NGN = 'NGN', 'NGN (₦)'
+        USD = 'USD', 'USD ($)'
+        EUR = 'EUR', 'EUR (€)'
+        GBP = 'GBP', 'GBP (£)'
+
     class WorkType(models.TextChoices):
         REMOTE   = 'remote',   'Fully Remote'
         ONSITE   = 'onsite',   'On-Site'
@@ -445,7 +451,9 @@ class DigitalGig(models.Model):
     employer    = models.ForeignKey(
         'jobs.EmployerProfile',
         on_delete=models.CASCADE,
+        null=True, blank=True,
         related_name='digital_gigs',
+        help_text='Optional for external jobs (leave blank if posted on behalf of an external company).',
     )
     title       = models.CharField(max_length=200)
     slug        = models.SlugField(max_length=240, unique=True, blank=True, null=True)
@@ -462,15 +470,20 @@ class DigitalGig(models.Model):
     required_sub_skills = models.ManyToManyField(DigitalSubSkill, blank=True,
                                                   related_name='gigs')
 
+    budget_currency = models.CharField(
+        max_length=3, choices=Currency.choices,
+        default=Currency.NGN,
+        help_text='Currency for minimum and maximum budget (e.g. NGN, USD, EUR, GBP).',
+    )
     budget_type = models.CharField(max_length=10, choices=BudgetType.choices,
                                     default=BudgetType.FIXED)
     budget_min  = models.DecimalField(
         max_digits=12, decimal_places=2, null=True, blank=True,
-        help_text='Minimum budget in NGN.',
+        help_text='Minimum budget in the selected currency.',
     )
     budget_max  = models.DecimalField(
         max_digits=12, decimal_places=2, null=True, blank=True,
-        help_text='Maximum budget in NGN.',
+        help_text='Maximum budget in the selected currency.',
     )
 
     work_type = models.CharField(max_length=10, choices=WorkType.choices, default=WorkType.REMOTE)
@@ -513,7 +526,30 @@ class DigitalGig(models.Model):
         ordering     = ['-created']
 
     def __str__(self):
-        return f'{self.title} — {self.employer}'
+        return f'{self.title} — {self.employer_display}'
+
+    @property
+    def employer_display(self) -> str:
+        """Human-readable employer label; safe when employer is blank (external gigs)."""
+        if self.employer:
+            return (
+                self.employer.company_name
+                or self.employer.user.get_full_name()
+                or self.employer.user.username
+            )
+        return 'External Employer' if self.is_external else 'TradeLink NG'
+
+    CURRENCY_SYMBOLS = {
+        'NGN': '₦',
+        'USD': '$',
+        'EUR': '€',
+        'GBP': '£',
+    }
+
+    @property
+    def currency_symbol(self) -> str:
+        """Symbol for the gig's selected budget currency."""
+        return self.CURRENCY_SYMBOLS.get(self.budget_currency or 'NGN', '₦')
 
     def save(self, *args, **kwargs):
         if not self.slug and self.title:
@@ -531,13 +567,14 @@ class DigitalGig(models.Model):
 
     @property
     def budget_display(self):
-        """Human-readable budget range, e.g. '₦50,000 – ₦100,000'."""
+        """Human-readable budget range, e.g. '₦50,000 – ₦100,000' or '$2,000 – $5,000'."""
+        sym = self.currency_symbol
         if self.budget_min and self.budget_max:
-            return f'₦{self.budget_min:,.0f} – ₦{self.budget_max:,.0f}'
+            return f'{sym}{self.budget_min:,.0f} – {sym}{self.budget_max:,.0f}'
         if self.budget_max:
-            return f'Up to ₦{self.budget_max:,.0f}'
+            return f'Up to {sym}{self.budget_max:,.0f}'
         if self.budget_min:
-            return f'From ₦{self.budget_min:,.0f}'
+            return f'From {sym}{self.budget_min:,.0f}'
         return 'Budget negotiable'
 
     @property
@@ -576,11 +613,12 @@ class DigitalGig(models.Model):
         if self.state:
             parts.append(self.get_state_display())
         if self.budget_min or self.budget_max:
+            currency_code = self.budget_currency or 'NGN'
             budget_parts = []
             if self.budget_min:
-                budget_parts.append(f'from {self.budget_min:.0f} NGN')
+                budget_parts.append(f'from {self.budget_min:.0f} {currency_code}')
             if self.budget_max:
-                budget_parts.append(f'up to {self.budget_max:.0f} NGN')
+                budget_parts.append(f'up to {self.budget_max:.0f} {currency_code}')
             if budget_parts:
                 parts.append(' '.join(budget_parts))
 

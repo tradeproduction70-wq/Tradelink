@@ -1069,14 +1069,27 @@
               {% endif %}
             </div>
 
+            {# Currency #}
+            <div class="dg-gf-field {% if form.budget_currency.errors %}has-error{% endif %}" id="field-budget_currency">
+              <label class="dg-gf-label" for="{{ form.budget_currency.id_for_label }}">
+                Currency
+              </label>
+              {{ form.budget_currency }}
+              {% if form.budget_currency.errors %}
+                <div class="dg-gf-error"><i class="fas fa-circle-exclamation" aria-hidden="true"></i>{{ form.budget_currency.errors.0 }}</div>
+              {% else %}
+                <div class="dg-gf-help">Choose USD, EUR, or GBP for international / external remote roles.</div>
+              {% endif %}
+            </div>
+
             {# Min / Max Budget #}
             <div class="dg-gf-row-2">
               <div class="dg-gf-field {% if form.budget_min.errors %}has-error{% endif %}" id="field-budget_min">
                 <label class="dg-gf-label" for="{{ form.budget_min.id_for_label }}">
-                  Minimum Budget (NGN) <span class="dg-gf-opt">Optional</span>
+                  Minimum Budget (<span class="dg-gf-cur-code">NGN</span>) <span class="dg-gf-opt">Optional</span>
                 </label>
                 <div class="dg-gf-affix">
-                  <span class="dg-gf-affix-sym" aria-hidden="true">₦</span>
+                  <span class="dg-gf-affix-sym dg-gf-cur-sym" aria-hidden="true">₦</span>
                   {{ form.budget_min }}
                 </div>
                 {% if form.budget_min.errors %}
@@ -1086,10 +1099,10 @@
 
               <div class="dg-gf-field {% if form.budget_max.errors %}has-error{% endif %}" id="field-budget_max">
                 <label class="dg-gf-label" for="{{ form.budget_max.id_for_label }}">
-                  Maximum Budget (NGN) <span class="dg-gf-opt">Optional</span>
+                  Maximum Budget (<span class="dg-gf-cur-code">NGN</span>) <span class="dg-gf-opt">Optional</span>
                 </label>
                 <div class="dg-gf-affix">
-                  <span class="dg-gf-affix-sym" aria-hidden="true">₦</span>
+                  <span class="dg-gf-affix-sym dg-gf-cur-sym" aria-hidden="true">₦</span>
                   {{ form.budget_max }}
                 </div>
                 {% if form.budget_max.errors %}
@@ -1332,6 +1345,7 @@
   var descInput     = document.getElementById('id_description');
   var catSelect     = document.getElementById('id_category');
   var stateSelect   = document.getElementById('id_state');
+  var currencySel   = document.getElementById('id_budget_currency');
   var budgetMin     = document.getElementById('id_budget_min');
   var budgetMax     = document.getElementById('id_budget_max');
   var deadlineInput = document.getElementById('id_deadline');
@@ -1372,10 +1386,22 @@
   function getChecked(name) {
     return form.querySelector('input[name="' + name + '"]:checked');
   }
-  function fmtNaira(val) {
+  var CURRENCY_MAP = {
+    NGN: { sym: '₦', locale: 'en-NG' },
+    USD: { sym: '$', locale: 'en-US' },
+    EUR: { sym: '€', locale: 'en-IE' },
+    GBP: { sym: '£', locale: 'en-GB' }
+  };
+  function getCurrency() {
+    var code = currencySel && currencySel.value ? currencySel.value : 'NGN';
+    var meta = CURRENCY_MAP[code] || CURRENCY_MAP.NGN;
+    return { code: code, sym: meta.sym, locale: meta.locale };
+  }
+  function fmtMoney(val) {
     var num = parseFloat(val);
     if (isNaN(num) || num <= 0) return '';
-    return '₦' + Math.round(num).toLocaleString('en-NG');
+    var c = getCurrency();
+    return c.sym + Math.round(num).toLocaleString(c.locale);
   }
   function fmtBytes(bytes) {
     if (bytes < 1024) return bytes + ' B';
@@ -1616,10 +1642,14 @@
 
   // ── Budget display ───────────────────────────────────────────────────
   function updateBudget() {
+    var c = getCurrency();
+    document.querySelectorAll('.dg-gf-cur-sym').forEach(function (el) { el.textContent = c.sym; });
+    document.querySelectorAll('.dg-gf-cur-code').forEach(function (el) { el.textContent = c.code; });
+
     var bt = getChecked('budget_type');
     var suffix = bt && bt.value === 'hourly' ? ' / hr' : '';
-    var lo = budgetMin ? fmtNaira(budgetMin.value) : '';
-    var hi = budgetMax ? fmtNaira(budgetMax.value) : '';
+    var lo = budgetMin ? fmtMoney(budgetMin.value) : '';
+    var hi = budgetMax ? fmtMoney(budgetMax.value) : '';
     var text = 'Budget negotiable';
     if (lo && hi) text = lo + ' – ' + hi + suffix;
     else if (hi) text = 'Up to ' + hi + suffix;
@@ -1718,6 +1748,7 @@
     });
   }
   if (stateSelect) stateSelect.addEventListener('change', updateAll);
+  if (currencySel) currencySel.addEventListener('change', updateAll);
 
   form.querySelectorAll('input[name="work_type"], input[name="budget_type"], input[name="status"]').forEach(function (r) {
     r.addEventListener('change', updateAll);

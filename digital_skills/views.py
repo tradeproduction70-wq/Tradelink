@@ -400,9 +400,38 @@ class DigitalGigDetailView(View):
                 .order_by('-score')[:6]
             )
 
-        from core.seo import abs_url, breadcrumb_ld, digital_gig_posting_ld, get_base_url
+        from django.utils.html import strip_tags
+        from django.utils.text import Truncator
+        from core.seo import (
+            abs_url,
+            breadcrumb_ld,
+            default_og_image_url,
+            digital_gig_posting_ld,
+            get_base_url,
+        )
         base_url = get_base_url(request)
         canonical_url = abs_url(gig.get_absolute_url(), base_url)
+        og_image_url = (
+            abs_url(gig.image.url, base_url)
+            if gig.image
+            else default_og_image_url(base_url)
+        )
+        meta_parts = [gig.employer_display, gig.get_work_type_display()]
+        if gig.budget_min or gig.budget_max:
+            meta_parts.append(gig.budget_display)
+        desc_snippet = Truncator(
+            ' '.join(strip_tags(gig.description or '').split())
+        ).chars(145)
+        og_description = (
+            f'{" · ".join(meta_parts)}. {desc_snippet}'
+            if desc_snippet
+            else ' · '.join(meta_parts)
+        )
+        share_text = f'{gig.title} ({gig.get_work_type_display()}'
+        if gig.budget_min or gig.budget_max:
+            share_text += f' · {gig.budget_display}'
+        share_text += ') on TradeLink NG'
+
         crumbs = [('Home', '/'), ('Digital Gigs', '/digital/gigs/')]
         if gig.category:
             crumbs.append((gig.category.name, gig.category.get_absolute_url()))
@@ -410,6 +439,9 @@ class DigitalGigDetailView(View):
 
         return render(request, self.template_name, {
             'canonical_url':  canonical_url,
+            'og_image_url':   og_image_url,
+            'og_description': og_description,
+            'share_text':     share_text,
             'structured_data': [
                 digital_gig_posting_ld(gig, canonical_url, base_url),
                 breadcrumb_ld(crumbs, base_url),

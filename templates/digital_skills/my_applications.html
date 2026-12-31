@@ -115,7 +115,7 @@
           </div>
 
           <ul class="ap-meta">
-            <li><i class="fas fa-building" aria-hidden="true"></i>{{ app.gig.employer.company_name|default:app.gig.employer.user.get_full_name|default:app.gig.employer.user.username }}</li>
+            <li><i class="fas fa-building" aria-hidden="true"></i>{{ app.gig.employer_display }}</li>
             <li><i class="fas fa-laptop-house" aria-hidden="true"></i>{{ app.gig.get_work_type_display }}</li>
             {% if app.gig.state %}<li><i class="fas fa-location-dot" aria-hidden="true"></i>{{ app.gig.get_state_display }}</li>{% endif %}
             {% if app.gig.category %}<li><i class="fas fa-tag" aria-hidden="true"></i>{{ app.gig.category.name }}</li>{% endif %}

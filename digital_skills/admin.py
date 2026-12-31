@@ -98,12 +98,36 @@ class DigitalWorkerProfileAdmin(admin.ModelAdmin):
 
 @admin.register(DigitalGig)
 class DigitalGigAdmin(admin.ModelAdmin):
-    list_display   = ('title', 'employer', 'category', 'status', 'budget_type',
-                       'budget_min', 'budget_max', 'work_type', 'created')
-    list_filter    = ('status', 'budget_type', 'work_type', 'category')
-    search_fields  = ('title', 'description', 'employer__company_name')
+    list_display   = ('title', 'employer_display_col', 'category', 'status', 'budget_currency',
+                       'budget_type', 'budget_min', 'budget_max', 'work_type', 'created')
+    list_filter    = ('status', 'budget_currency', 'budget_type', 'work_type', 'category')
+    search_fields  = ('title', 'description', 'employer__company_name', 'external_url')
     list_editable  = ('status',)
     readonly_fields = ('views_count', 'applications_count', 'text_embedding_updated', 'created', 'updated')
+
+    fieldsets = (
+        ('Gig Details', {
+            'fields': ('title', 'slug', 'employer', 'category', 'required_sub_skills', 'description', 'image'),
+            'description': 'Leave Employer blank for external jobs and provide an External URL below.',
+        }),
+        ('Budget & Currency', {
+            'fields': ('budget_currency', 'budget_type', 'budget_min', 'budget_max'),
+        }),
+        ('Work Mode & Schedule', {
+            'fields': ('work_type', 'state', 'deadline'),
+        }),
+        ('Publishing & External Link', {
+            'fields': ('status', 'is_featured', 'featured_until', 'external_url'),
+        }),
+        ('Tracking & AI', {
+            'fields': ('views_count', 'applications_count', 'text_embedding_updated', 'created', 'updated'),
+            'classes': ('collapse',),
+        }),
+    )
+
+    @admin.display(description='Employer', ordering='employer__company_name')
+    def employer_display_col(self, obj):
+        return obj.employer_display
 
 
 # ── AI Match Score ────────────────────────────────────────────────────────────

@@ -376,7 +376,7 @@
               </div>
               <div class="gig-title">{{ gig.title }}</div>
               <div class="gig-meta">
-                <span><i class="fas fa-building"></i>{{ gig.employer.company_name|default:"Employer" }}</span>
+                <span><i class="fas fa-building"></i>{{ gig.employer_display }}</span>
                 {% if gig.state %}<span><i class="fas fa-map-marker-alt"></i>{{ gig.get_state_display }}</span>{% endif %}
                 <span><i class="fas fa-clock"></i>{{ gig.created|timesince }} ago</span>
               </div>

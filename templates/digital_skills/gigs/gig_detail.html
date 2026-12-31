@@ -2,10 +2,38 @@
 {% load static humanize %}
 
 {% block title %}{{ gig.title }} — Digital Gig{% endblock %}
-{% block meta_description %}{{ gig.title }} — {{ gig.category.name|default:"Digital Gig" }}{% if gig.work_type == 'remote' %} (Remote){% elif gig.state %} in {{ gig.get_state_display }}{% endif %}. {{ gig.description|striptags|truncatechars:140 }}{% endblock %}
-{% block og_title %}{{ gig.title }} — TradeLink NG{% endblock %}
-{% block og_description %}{{ gig.description|striptags|truncatechars:180 }}{% endblock %}
-{% block og_image %}{% if gig.image %}{{ request.scheme }}://{{ request.get_host }}{{ gig.image.url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block meta_description %}{{ og_description|default:gig.description|striptags|truncatechars:160 }}{% endblock %}
+{% block og_tags %}
+  <meta property="og:site_name" content="TradeLink NG">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ gig.title }} — TradeLink NG">
+  <meta property="og:description" content="{{ og_description|default:gig.description|striptags|truncatechars:180 }}">
+  <meta property="og:url" content="{{ canonical_url|default:request.build_absolute_uri }}">
+  {% if og_image_url %}
+  <meta property="og:image" content="{{ og_image_url }}">
+  <meta property="og:image:secure_url" content="{{ og_image_url }}">
+  <meta property="og:image:alt" content="{{ gig.title }}">
+  {% elif gig.image %}
+  <meta property="og:image" content="{{ gig.image.url }}">
+  <meta property="og:image:alt" content="{{ gig.title }}">
+  {% else %}
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'icons/og-default.webp' %}">
+  {% endif %}
+{% endblock %}
+{% block twitter_tags %}
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ gig.title }} — TradeLink NG">
+  <meta name="twitter:description" content="{{ og_description|default:gig.description|striptags|truncatechars:180 }}">
+  {% if og_image_url %}
+  <meta name="twitter:image" content="{{ og_image_url }}">
+  <meta name="twitter:image:alt" content="{{ gig.title }}">
+  {% elif gig.image %}
+  <meta name="twitter:image" content="{{ gig.image.url }}">
+  <meta name="twitter:image:alt" content="{{ gig.title }}">
+  {% else %}
+  <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'icons/og-default.webp' %}">
+  {% endif %}
+{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -205,16 +233,81 @@
   }
   .gd-save-btn:hover { background: var(--surface-2); }
 
+  /* Share button & social bar */
+  .gd-side-actions {
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .gd-share-trigger {
+    width: 100%; padding: 11px;
+    border-radius: var(--r-md);
+    font-size: 0.88rem; font-weight: 700;
+    cursor: pointer; transition: all .2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    border: 1px solid rgba(79, 70, 229, .28);
+    background: rgba(79, 70, 229, .08);
+    color: #4F46E5;
+    font-family: 'Outfit', sans-serif;
+  }
+  .gd-share-trigger:hover { background: #4F46E5; color: #FFFFFF; }
+  [data-theme="dark"] .gd-share-trigger {
+    border-color: rgba(129, 140, 248, .35);
+    background: rgba(129, 140, 248, .12);
+    color: #A5B4FC;
+  }
+  [data-theme="dark"] .gd-share-trigger:hover { background: #818CF8; color: #0F172A; }
+
+  .gd-share-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 24px; padding-top: 20px;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .gd-share-label {
+    font-size: 0.84rem; font-weight: 700; color: var(--text-2);
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-right: 4px;
+  }
+  .gd-share-label i { color: var(--text-3); }
+  .gd-share-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 8px 13px; border-radius: var(--r-md);
+    font-size: 0.8rem; font-weight: 700; text-decoration: none;
+    border: none; cursor: pointer; font-family: 'Outfit', sans-serif;
+    transition: transform .15s, opacity .15s, background .15s;
+    white-space: nowrap;
+  }
+  .gd-share-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .gd-share-wa   { background: #25D366; color: #FFFFFF; }
+  .gd-share-x    { background: #0F172A; color: #FFFFFF; }
+  [data-theme="dark"] .gd-share-x { background: #F8FAFC; color: #0F172A; }
+  .gd-share-li   { background: #0A66C2; color: #FFFFFF; }
+  .gd-share-fb   { background: #1877F2; color: #FFFFFF; }
+  .gd-share-copy {
+    background: var(--bg-base); color: var(--text-1);
+    border: 1px solid var(--border-subtle);
+  }
+  .gd-share-copy:hover { border-color: var(--border-strong); background: var(--surface-1); }
+  .gd-share-copy.copied {
+    background: rgba(5, 150, 105, .12);
+    border-color: rgba(5, 150, 105, .35);
+    color: var(--emerald);
+  }
+
   @media (max-width: 920px) {
     .gd-grid { grid-template-columns: 1fr; }
     .gd-sidebar { order: -1; }
     .gd-side-card { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
     .gd-detail-row { flex-direction: column; gap: 2px; }
     .gd-detail-val { text-align: left; }
+    .gd-side-actions { flex-direction: row; }
+    .gd-side-actions > * { flex: 1; }
   }
   @media (max-width: 600px) {
     .gd-meta { gap: 8px; }
     .gd-side-card { grid-template-columns: 1fr; }
+    .gd-side-actions { flex-direction: column; }
+    .gd-share-label { width: 100%; margin-bottom: 2px; }
+    .gd-share-btn { flex: 1 1 calc(50% - 8px); }
+    .gd-share-copy { flex: 1 1 100%; }
   }
 </style>
 {% endblock %}
@@ -272,7 +365,7 @@
 
         <h1 class="gd-title">{{ gig.title }}</h1>
         <div class="gd-meta">
-          <span><i class="fas fa-building"></i>{{ gig.employer.company_name|default:"Employer" }}</span>
+          <span><i class="fas fa-building"></i>{{ gig.employer_display }}</span>
           {% if gig.state %}<span><i class="fas fa-map-marker-alt"></i>{{ gig.get_state_display }}</span>{% endif %}
           <span><i class="fas fa-clock"></i>Posted {{ gig.created|timesince }} ago</span>
           <span><i class="fas fa-eye"></i>{{ gig.views_count }} views</span>
@@ -298,6 +391,31 @@
             </div>
           {% endif %}
         {% endwith %}
+
+        {# ── Share Bar ─── #}
+        <div class="gd-share-row" id="gigShareSection" aria-label="Share this digital gig">
+          <span class="gd-share-label"><i class="fas fa-share-nodes" aria-hidden="true"></i> Share:</span>
+          <a href="https://wa.me/?text={{ share_text|default:gig.title|urlencode }}%20{{ canonical_url|default:request.build_absolute_uri|urlencode }}"
+             class="gd-share-btn gd-share-wa" target="_blank" rel="noopener noreferrer">
+            <i class="fab fa-whatsapp" aria-hidden="true"></i> WhatsApp
+          </a>
+          <a href="https://twitter.com/intent/tweet?url={{ canonical_url|default:request.build_absolute_uri|urlencode }}&amp;text={{ share_text|default:gig.title|urlencode }}"
+             class="gd-share-btn gd-share-x" target="_blank" rel="noopener noreferrer">
+            <i class="fab fa-x-twitter" aria-hidden="true"></i> X
+          </a>
+          <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ canonical_url|default:request.build_absolute_uri|urlencode }}"
+             class="gd-share-btn gd-share-li" target="_blank" rel="noopener noreferrer">
+            <i class="fab fa-linkedin-in" aria-hidden="true"></i> LinkedIn
+          </a>
+          <a href="https://www.facebook.com/sharer/sharer.php?u={{ canonical_url|default:request.build_absolute_uri|urlencode }}"
+             class="gd-share-btn gd-share-fb" target="_blank" rel="noopener noreferrer">
+            <i class="fab fa-facebook-f" aria-hidden="true"></i> Facebook
+          </a>
+          <button type="button" class="gd-share-btn gd-share-copy" onclick="copyGigLink(this)"
+                  data-share-url="{{ canonical_url|default:request.build_absolute_uri }}">
+            <i class="fas fa-link" aria-hidden="true"></i> <span>Copy Link</span>
+          </button>
+        </div>
       </div>
 
       {# Application section #}
@@ -342,9 +460,9 @@
                 {% endif %}
               </div>
               <div class="gd-form-group">
-                <label class="gd-label">Your Proposed Rate (₦)</label>
+                <label class="gd-label">Your Proposed Rate ({{ gig.currency_symbol }})</label>
                 <div class="gd-input-prefix">
-                  <span class="gd-prefix">₦</span>
+                  <span class="gd-prefix">{{ gig.currency_symbol }}</span>
                   {{ apply_form.proposed_rate }}
                 </div>
                 <div class="gd-help">Leave blank to negotiate directly with the employer.</div>
@@ -449,14 +567,24 @@
         </div>
       </div>
 
-      {% if user.is_authenticated %}
-        <button class="gd-save-btn {% if is_saved %}saved{% endif %}"
-                id="saveBtn"
-                onclick="toggleSave('{% url "digital:save_gig" gig.pk %}', this)">
-          <i class="fas fa-bookmark"></i>
-          {% if is_saved %}Saved{% else %}Save Gig{% endif %}
+      <div class="gd-side-actions">
+        {% if user.is_authenticated %}
+          <button type="button" class="gd-save-btn {% if is_saved %}saved{% endif %}"
+                  id="saveBtn"
+                  onclick="toggleSave('{% url "digital:save_gig" gig.pk %}', this)">
+            <i class="fas fa-bookmark" aria-hidden="true"></i>
+            {% if is_saved %}Saved{% else %}Save Gig{% endif %}
+          </button>
+        {% endif %}
+        <button type="button" class="gd-share-trigger" id="shareGigBtn"
+                data-share-title="{{ gig.title }}"
+                data-share-text="{{ share_text|default:gig.title }}"
+                data-share-url="{{ canonical_url|default:request.build_absolute_uri }}"
+                onclick="shareGig(this)">
+          <i class="fas fa-share-nodes" aria-hidden="true"></i>
+          <span>Share Gig</span>
         </button>
-      {% endif %}
+      </div>
 
       <a href="{% url 'digital:gig_list' %}" class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;">
         <i class="fas fa-arrow-left"></i> All Gigs
@@ -487,6 +615,49 @@ function toggleSave(url, btn) {
       btn.innerHTML = '<i class="fas fa-bookmark"></i> Save Gig';
     }
   });
+}
+function copyGigLink(btn) {
+  const url = btn.dataset.shareUrl || window.location.href;
+  const reset = () => {
+    btn.classList.remove('copied');
+    btn.innerHTML = '<i class="fas fa-link" aria-hidden="true"></i> <span>Copy Link</span>';
+  };
+  const done = () => {
+    btn.classList.add('copied');
+    btn.innerHTML = '<i class="fas fa-check" aria-hidden="true"></i> <span>Copied!</span>';
+    setTimeout(reset, 2200);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done).catch(() => fallbackCopy(url, done));
+  } else {
+    fallbackCopy(url, done);
+  }
+}
+function fallbackCopy(text, onDone) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta);
+  onDone();
+}
+function shareGig(btn) {
+  const url = btn.dataset.shareUrl || window.location.href;
+  const title = btn.dataset.shareTitle || document.title;
+  const text = btn.dataset.shareText || title;
+  if (navigator.share) {
+    navigator.share({ title: title, text: text, url: url }).catch(() => {});
+    return;
+  }
+  const section = document.getElementById('gigShareSection');
+  if (section) {
+    section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  const copyBtn = section ? section.querySelector('.gd-share-copy') : null;
+  if (copyBtn) copyGigLink(copyBtn);
 }
 </script>
 {% endblock %}

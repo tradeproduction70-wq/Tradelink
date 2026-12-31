@@ -146,7 +146,7 @@ class DigitalGigForm(forms.ModelForm):
         model  = DigitalGig
         fields = [
             'title', 'description', 'image', 'category', 'required_sub_skills',
-            'budget_type', 'budget_min', 'budget_max',
+            'budget_currency', 'budget_type', 'budget_min', 'budget_max',
             'work_type', 'state', 'deadline', 'status',
             'external_url',
         ]
@@ -167,6 +167,7 @@ class DigitalGigForm(forms.ModelForm):
             }),
             'category': forms.Select(attrs={'class': 'dg-select'}),
             'required_sub_skills': forms.CheckboxSelectMultiple(),
+            'budget_currency': forms.Select(attrs={'class': 'dg-select'}),
             'budget_type': forms.Select(attrs={'class': 'dg-select'}),
             'budget_min': forms.NumberInput(attrs={
                 'class': 'dg-input',

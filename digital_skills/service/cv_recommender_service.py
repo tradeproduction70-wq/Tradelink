@@ -313,7 +313,7 @@ def recommend_gigs_from_cv(
         scored.append({
             'gig_id': gid,
             'title': gig_obj.title,
-            'employer_name': gig_obj.employer.company_name or gig_obj.employer.user.username,
+            'employer_name': gig_obj.employer_display,
             'category_name': gig_obj.category.name if gig_obj.category else '',
             'work_type_display': gig_obj.get_work_type_display(),
             'state_display': gig_obj.get_state_display() if gig_obj.state else '',

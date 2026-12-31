@@ -445,8 +445,8 @@
               <div class="dm-card">
                 <div class="dm-card-header">
                   <div class="dm-emp-logo">
-                    {% if match.gig.employer.logo %}
-                      <img src="{{ match.gig.employer.logo.url }}" alt="{{ match.gig.employer }}">
+                    {% if match.gig.employer and match.gig.employer.logo %}
+                      <img src="{{ match.gig.employer.logo.url }}" alt="{{ match.gig.employer_display }}">
                     {% else %}
                       <i class="{% if match.gig.category.icon_class %}{{ match.gig.category.icon_class }}{% else %}fas fa-laptop-code{% endif %}"></i>
                     {% endif %}
@@ -456,8 +456,8 @@
                     <a href="{% url 'digital:gig_detail' match.gig.pk %}" class="dm-card-title">{{ match.gig.title }}</a>
                     <div class="dm-card-emp">
                       <i class="fas fa-building" style="font-size:0.72rem;"></i>
-                      {{ match.gig.employer.company_name|default:match.gig.employer.user.username }}
-                      {% if match.gig.employer.is_verified %}
+                      {{ match.gig.employer_display }}
+                      {% if match.gig.employer and match.gig.employer.is_verified %}
                         <i class="fas fa-check-circle" style="color:var(--dm-emerald);font-size:0.72rem;"></i>
                       {% endif %}
                     </div>

@@ -182,11 +182,7 @@ def job_posting_ld(job, canonical_url: str, base_url: str) -> dict:
 
 def digital_gig_posting_ld(gig, canonical_url: str, base_url: str) -> dict:
     """Build Google JobPosting JSON-LD for a DigitalGig."""
-    employer_name = (
-        getattr(gig.employer, 'company_name', '')
-        or gig.employer.user.get_full_name()
-        or gig.employer.user.username
-    )
+    employer_name = gig.employer_display
     data = {
         '@context': 'https://schema.org',
         '@type': 'JobPosting',
@@ -230,7 +226,11 @@ def digital_gig_posting_ld(gig, canonical_url: str, base_url: str) -> dict:
             val['value'] = float(gig.budget_min)
         else:
             val['value'] = float(gig.budget_max)
-        data['baseSalary'] = {'@type': 'MonetaryAmount', 'currency': 'NGN', 'value': val}
+        data['baseSalary'] = {
+            '@type': 'MonetaryAmount',
+            'currency': gig.budget_currency or 'NGN',
+            'value': val,
+        }
     return data
 
 

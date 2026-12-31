@@ -658,6 +658,7 @@ class DigitalGigFormViewTests(TestCase):
             'required_sub_skills': [str(self.skill_figma.pk), str(self.skill_proto.pk)],
             'work_type': DigitalGig.WorkType.HYBRID,
             'state': 'lagos',
+            'budget_currency': DigitalGig.Currency.NGN,
             'budget_type': DigitalGig.BudgetType.FIXED,
             'budget_min': '150000',
             'budget_max': '300000',
@@ -680,6 +681,7 @@ class DigitalGigFormViewTests(TestCase):
             'category': str(self.cat_design.pk),
             'required_sub_skills': [str(self.skill_figma.pk)],
             'work_type': DigitalGig.WorkType.REMOTE,
+            'budget_currency': DigitalGig.Currency.NGN,
             'budget_type': DigitalGig.BudgetType.FIXED,
             'budget_min': '500000',
             'budget_max': '100000',
@@ -718,6 +720,7 @@ class DigitalGigFormViewTests(TestCase):
             'required_sub_skills': [str(self.skill_proto.pk)],
             'work_type': DigitalGig.WorkType.ONSITE,
             'state': 'fct',
+            'budget_currency': DigitalGig.Currency.USD,
             'budget_type': DigitalGig.BudgetType.HOURLY,
             'budget_min': '15000',
             'budget_max': '25000',
@@ -728,6 +731,7 @@ class DigitalGigFormViewTests(TestCase):
         gig.refresh_from_db()
         self.assertEqual(gig.title, 'Updated Gig Title')
         self.assertEqual(gig.status, DigitalGig.Status.PAUSED)
+        self.assertEqual(gig.budget_currency, DigitalGig.Currency.USD)
         self.assertEqual(gig.budget_type, DigitalGig.BudgetType.HOURLY)
         self.assertEqual(gig.external_url, 'https://example.com/apply')
         self.assertEqual(list(gig.required_sub_skills.values_list('slug', flat=True)), ['proto-form-test'])
@@ -811,6 +815,87 @@ class EmployerVerificationGateTests(TestCase):
             reverse('verify:bvn'),
             fetch_redirect_response=False,
         )
+
+
+class ExternalDigitalGigAndCurrencyTests(TestCase):
+
+    @patch('digital_skills.tasks.compute_digital_gig_embedding_task.delay')
+    def test_external_gig_allows_blank_employer_and_usd_currency(self, _):
+        cat = DigitalSkillCategory.objects.create(
+            name='Software Engineering', slug='swe-ext-test',
+        )
+        gig = DigitalGig.objects.create(
+            employer=None,
+            title='Software Engineer at Resend',
+            description='Build developer email infrastructure remotely.',
+            category=cat,
+            work_type=DigitalGig.WorkType.REMOTE,
+            budget_currency=DigitalGig.Currency.USD,
+            budget_type=DigitalGig.BudgetType.FIXED,
+            budget_min=Decimal('80000.00'),
+            budget_max=Decimal('120000.00'),
+            external_url='https://resend.com/careers',
+            status=DigitalGig.Status.ACTIVE,
+        )
+        self.assertIsNone(gig.employer)
+        self.assertEqual(gig.employer_display, 'External Employer')
+        self.assertEqual(gig.currency_symbol, '$')
+        self.assertEqual(gig.budget_display, '$80,000 – $120,000')
+        self.assertIn('USD', gig.get_ai_input_text())
+
+        from core.seo import digital_gig_posting_ld
+        ld = digital_gig_posting_ld(gig, 'https://tradelinkng.com.ng/digital/gigs/test/', 'https://tradelinkng.com.ng')
+        self.assertEqual(ld['hiringOrganization']['name'], 'External Employer')
+        self.assertEqual(ld['baseSalary']['currency'], 'USD')
+
+        client = Client(HTTP_HOST='127.0.0.1')
+        r_list = client.get(reverse('digital:gig_list'))
+        self.assertEqual(r_list.status_code, 200)
+        self.assertContains(r_list, 'Software Engineer at Resend')
+        self.assertContains(r_list, '$80,000 – $120,000')
+        self.assertContains(r_list, 'External Employer')
+
+        r_detail = client.get(reverse('digital:gig_detail', kwargs={'pk': gig.pk}))
+        self.assertEqual(r_detail.status_code, 200)
+        self.assertContains(r_detail, '$80,000 – $120,000')
+        self.assertContains(r_detail, 'External Employer')
+        # Share button & social preview meta tags
+        self.assertContains(r_detail, 'id="shareGigBtn"')
+        self.assertContains(r_detail, 'https://wa.me/?text=')
+        self.assertContains(r_detail, 'https://www.linkedin.com/sharing/share-offsite/?url=')
+        self.assertContains(r_detail, 'property="og:image:secure_url"')
+        self.assertContains(r_detail, 'name="twitter:image"')
+        self.assertContains(r_detail, '$80,000 – $120,000')
+        self.assertNotContains(r_detail, 'http://127.0.0.1http')
+
+    @patch('digital_skills.tasks.compute_digital_gig_embedding_task.delay')
+    def test_gig_detail_og_image_does_not_double_prefix_cloudinary_url(self, _):
+        cat = DigitalSkillCategory.objects.create(name='Design OG', slug='design-og-test')
+        gig = DigitalGig.objects.create(
+            employer=None,
+            title='Brand Designer Needed',
+            description='Create visual identity assets and social media templates.',
+            category=cat,
+            work_type=DigitalGig.WorkType.REMOTE,
+            budget_currency=DigitalGig.Currency.USD,
+            budget_min=Decimal('500.00'),
+            external_url='https://example.com/design-role',
+            status=DigitalGig.Status.ACTIVE,
+        )
+        # Simulate Cloudinary returning a full HTTPS URL from image.url
+        from unittest.mock import PropertyMock
+        gig_img_url = 'https://res.cloudinary.com/demo/image/upload/v1/media/digital_gigs/banner.jpg'
+        with patch('django.db.models.fields.files.FieldFile.url', new_callable=PropertyMock, return_value=gig_img_url):
+            DigitalGig.objects.filter(pk=gig.pk).update(image='digital_gigs/banner.jpg')
+            client = Client(HTTP_HOST='127.0.0.1')
+            resp = client.get(reverse('digital:gig_detail', kwargs={'pk': gig.pk}))
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, f'<meta property="og:image" content="{gig_img_url}">')
+        self.assertContains(resp, f'<meta property="og:image:secure_url" content="{gig_img_url}">')
+        self.assertContains(resp, f'<meta name="twitter:image" content="{gig_img_url}">')
+        self.assertContains(resp, 'Create visual identity assets')
+        self.assertNotContains(resp, '127.0.0.1https://')
 
 
 
