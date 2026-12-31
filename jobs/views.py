@@ -124,6 +124,8 @@ from django.views.generic import (
 
 
 
+from verification.decorators import EmployerVerificationRequiredMixin
+
 from .forms import (
 
     WorkerProfileForm,
@@ -2640,7 +2642,7 @@ class EmployerProfileEditView(LoginRequiredMixin, View):
 
 
 
-class JobCreateView(EmployerRequiredMixin, View):
+class JobCreateView(EmployerRequiredMixin, EmployerVerificationRequiredMixin, View):
 
     """
 

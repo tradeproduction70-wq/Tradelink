@@ -250,7 +250,9 @@
         <p class="ver-badge-display__label">Current Trust Level</p>
         <p class="ver-badge-display__name">{{ vp.badge_label }}</p>
         <p class="ver-badge-display__desc">
-          {% if vp.level == 0 %}
+          {% if is_employer and not can_post_job %}
+            To post trade jobs or digital gigs on TradeLink NG, please verify any one of the following: NIN, BVN, or CAC registration.
+          {% elif vp.level == 0 %}
             You haven't completed any verification yet. Start with NIN to unlock
             the marketplace and earn your first trust badge.
           {% elif vp.level == 1 %}
@@ -267,25 +269,35 @@
       </div>
     </div>
 
+    {% if is_employer and not can_post_job %}
+    <div style="display:flex;align-items:flex-start;gap:12px;padding:16px 18px;margin-bottom:24px;border-radius:var(--r-lg);background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.32);color:var(--text-1);font-size:0.9rem;line-height:1.55;">
+      <i class="fas fa-circle-info" style="color:var(--amber);margin-top:3px;flex-shrink:0;"></i>
+      <div>
+        <strong>Verification required to post jobs &amp; gigs.</strong>
+        Choose any <strong>one</strong> option below — <strong>NIN</strong>, <strong>BVN</strong>, or <strong>CAC</strong> — to unlock posting immediately.
+      </div>
+    </div>
+    {% endif %}
+
     {# ── Tier Cards ── #}
     <div class="ver-tiers">
 
       {# Level 1 — NIN #}
-      <div class="ver-tier {% if vp.nin_verified %}ver-tier--done{% elif vp.level == 0 %}ver-tier--active{% else %}ver-tier--locked{% endif %}">
+      <div class="ver-tier {% if vp.nin_verified %}ver-tier--done{% elif is_employer or vp.level == 0 %}ver-tier--active{% else %}ver-tier--locked{% endif %}">
         {% if vp.nin_verified %}
           <div class="ver-tier__check"><i class="fas fa-check"></i></div>
         {% endif %}
         <div class="ver-tier__icon"><i class="fas fa-id-card"></i></div>
         <span class="ver-tier__label">
-          {% if vp.nin_verified %}Completed{% elif vp.level == 0 %}Next Step{% else %}Locked{% endif %}
+          {% if vp.nin_verified %}Completed{% elif is_employer %}Option 1{% elif vp.level == 0 %}Next Step{% else %}Locked{% endif %}
         </span>
         <p class="ver-tier__name">NIN Verification</p>
         <p class="ver-tier__desc">
-          Verify your National ID Number. Unlocks marketplace listings and trust badge.
+          {% if is_employer %}Verify your National ID Number to unlock job and digital gig posting.{% else %}Verify your National ID Number. Unlocks marketplace listings and trust badge.{% endif %}
         </p>
         {% if vp.nin_verified %}
           <span class="ver-tier__btn ver-tier__btn--done"><i class="fas fa-check"></i> Verified</span>
-        {% elif vp.level == 0 %}
+        {% elif is_employer or vp.level == 0 %}
           {% if kyc_nin.needs_payment %}
             <form method="post" action="{% url 'verify:pay' 'nin' %}">
               {% csrf_token %}
@@ -304,21 +316,21 @@
       </div>
 
       {# Level 2 — BVN #}
-      <div class="ver-tier {% if vp.bvn_verified %}ver-tier--done{% elif vp.nin_verified and not vp.bvn_verified %}ver-tier--active{% else %}ver-tier--locked{% endif %}">
+      <div class="ver-tier {% if vp.bvn_verified %}ver-tier--done{% elif is_employer or vp.nin_verified %}ver-tier--active{% else %}ver-tier--locked{% endif %}">
         {% if vp.bvn_verified %}
           <div class="ver-tier__check"><i class="fas fa-check"></i></div>
         {% endif %}
         <div class="ver-tier__icon"><i class="fas fa-shield-alt"></i></div>
         <span class="ver-tier__label">
-          {% if vp.bvn_verified %}Completed{% elif vp.nin_verified %}Next Step{% else %}Locked{% endif %}
+          {% if vp.bvn_verified %}Completed{% elif is_employer %}Option 2{% elif vp.nin_verified %}Next Step{% else %}Locked{% endif %}
         </span>
         <p class="ver-tier__name">BVN Verification</p>
         <p class="ver-tier__desc">
-          Verify your Bank Verification Number. Unlocks high-value escrow transactions.
+          {% if is_employer %}Verify your Bank Verification Number to unlock job posting and high-value escrow.{% else %}Verify your Bank Verification Number. Unlocks high-value escrow transactions.{% endif %}
         </p>
         {% if vp.bvn_verified %}
           <span class="ver-tier__btn ver-tier__btn--done"><i class="fas fa-check"></i> Verified</span>
-        {% elif vp.nin_verified %}
+        {% elif is_employer or vp.nin_verified %}
           {% if kyc_bvn.needs_payment %}
             <form method="post" action="{% url 'verify:pay' 'bvn' %}">
               {% csrf_token %}
@@ -337,21 +349,21 @@
       </div>
 
       {# Level 3 — CAC #}
-      <div class="ver-tier {% if vp.cac_verified %}ver-tier--done{% elif vp.bvn_verified and not vp.cac_verified %}ver-tier--active{% else %}ver-tier--locked{% endif %}">
+      <div class="ver-tier {% if vp.cac_verified %}ver-tier--done{% elif is_employer or vp.bvn_verified %}ver-tier--active{% else %}ver-tier--locked{% endif %}">
         {% if vp.cac_verified %}
           <div class="ver-tier__check"><i class="fas fa-check"></i></div>
         {% endif %}
         <div class="ver-tier__icon"><i class="fas fa-building"></i></div>
         <span class="ver-tier__label">
-          {% if vp.cac_verified %}Completed{% elif vp.bvn_verified %}Next Step{% else %}Locked{% endif %}
+          {% if vp.cac_verified %}Completed{% elif is_employer %}Option 3{% elif vp.bvn_verified %}Next Step{% else %}Locked{% endif %}
         </span>
         <p class="ver-tier__name">CAC Verification</p>
         <p class="ver-tier__desc">
-          Register your company with TradeLink. Unlocks corporate job postings and the Trusted Business badge.
+          Register your company with TradeLink. Unlocks job posting and the Trusted Business badge.
         </p>
         {% if vp.cac_verified %}
           <span class="ver-tier__btn ver-tier__btn--done"><i class="fas fa-check"></i> Verified</span>
-        {% elif vp.bvn_verified %}
+        {% elif is_employer or vp.bvn_verified %}
           {% if kyc_cac.needs_payment %}
             <form method="post" action="{% url 'verify:pay' 'cac' %}">
               {% csrf_token %}

@@ -43,6 +43,8 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import ListView
 
+from verification.decorators import EmployerVerificationRequiredMixin
+
 from .models import (
     CVUpload,
     DigitalSkillCategory,
@@ -1064,7 +1066,7 @@ def _gig_form_context(form, action: str, gig=None, selected_sub_skill_ids=None):
     }
 
 
-class DigitalGigCreateView(EmployerRequiredMixin, View):
+class DigitalGigCreateView(EmployerRequiredMixin, EmployerVerificationRequiredMixin, View):
     """Employer posts a new digital gig."""
     template_name = 'digital_skills/gigs/gig_form.html'
 

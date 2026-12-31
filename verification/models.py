@@ -142,6 +142,14 @@ class VerificationProfile(models.Model):
 
     # ── Gate helpers (used by decorators / template tags) ─────────────────────
 
+    def has_any_verification(self):
+        """True if the user has completed at least one of NIN, BVN, or CAC."""
+        return bool(self.nin_verified or self.bvn_verified or self.cac_verified)
+
+    def can_post_job(self):
+        """Posting any job or digital gig requires NIN, BVN, or CAC verification."""
+        return self.has_any_verification()
+
     def can_list_product(self):
         """Creating a marketplace listing requires NIN verification."""
         return self.level >= self.Level.IDENTITY

@@ -81,6 +81,8 @@ class VerificationDashboardView(LoginRequiredMixin, TemplateView):
         ).order_by('-created')[:10]
         # Pass account type so the template can show/hide BVN & CAC options
         ctx['is_digital_worker'] = (self.request.user.account_type == 'digital_worker')
+        ctx['is_employer'] = (self.request.user.account_type == 'employer')
+        ctx['can_post_job'] = ctx['vp'].can_post_job()
         ctx['kyc_nin'] = _kyc_payment_context(self.request.user, 'nin')
         ctx['kyc_bvn'] = _kyc_payment_context(self.request.user, 'bvn')
         ctx['kyc_cac'] = _kyc_payment_context(self.request.user, 'cac')
@@ -199,7 +201,7 @@ class BVNVerifyView(LoginRequiredMixin, FormView):
             if vp.bvn_verified:
                 messages.info(request, 'Your BVN has already been verified.')
                 return redirect('verify:dashboard')
-            if not vp.nin_verified:
+            if request.user.account_type != 'employer' and not vp.nin_verified:
                 messages.warning(request, 'Please complete NIN verification first.')
                 return redirect('verify:nin')
         return super().dispatch(request, *args, **kwargs)
@@ -293,7 +295,7 @@ class CACVerifyView(LoginRequiredMixin, FormView):
             if vp.cac_verified:
                 messages.info(request, 'Your CAC number has already been verified.')
                 return redirect('verify:dashboard')
-            if not vp.bvn_verified:
+            if request.user.account_type != 'employer' and not vp.bvn_verified:
                 messages.warning(request, 'Please complete BVN verification first.')
                 return redirect('verify:bvn')
         return super().dispatch(request, *args, **kwargs)

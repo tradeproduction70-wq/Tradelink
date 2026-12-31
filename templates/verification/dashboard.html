@@ -192,7 +192,9 @@
     <div class="level-info">
       <div class="level-title">Level {{ vp.level }} — {{ vp.badge_label }}</div>
       <div class="level-desc">
-        {% if vp.level == 0 %}
+        {% if is_employer and not can_post_job %}
+          To post trade jobs or digital gigs on TradeLink NG, verify any one of NIN, BVN, or CAC below.
+        {% elif vp.level == 0 %}
           No verifications completed yet. Start with your NIN below.
         {% elif vp.level == 1 %}
           Identity confirmed. {% if not is_digital_worker %}Complete BVN to unlock Level 2.{% endif %}
@@ -204,6 +206,17 @@
       </div>
     </div>
   </div>
+
+  {# ── Employer verification requirement notice ───────────────────────── #}
+  {% if is_employer and not can_post_job %}
+    <div style="display:flex;align-items:flex-start;gap:12px;padding:16px 18px;margin-bottom:20px;border-radius:12px;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.32);color:var(--text-1);font-size:0.9rem;line-height:1.55;">
+      <i class="fas fa-circle-info" style="color:var(--amber,#f59e0b);margin-top:3px;flex-shrink:0;"></i>
+      <div>
+        <strong>Verification required to post jobs &amp; digital gigs.</strong>
+        Verify any <strong>one</strong> option below — <strong>NIN</strong>, <strong>BVN</strong>, or <strong>CAC</strong> — to unlock posting immediately.
+      </div>
+    </div>
+  {% endif %}
 
   {# ── Digital worker notice ──────────────────────────────────────────── #}
   {% if is_digital_worker %}
@@ -251,8 +264,8 @@
 
     {# BVN — artisans / employers only #}
     {% if not is_digital_worker %}
-    <div class="step-card {% if not vp.nin_verified %}blocked{% endif %}">
-      <div class="step-num {% if vp.bvn_verified %}done{% elif vp.nin_verified %}active{% else %}pending{% endif %}">
+    <div class="step-card {% if not is_employer and not vp.nin_verified %}blocked{% endif %}">
+      <div class="step-num {% if vp.bvn_verified %}done{% elif is_employer or vp.nin_verified %}active{% else %}pending{% endif %}">
         {% if vp.bvn_verified %}
           <i class="fas fa-check"></i>
         {% else %}
@@ -263,7 +276,7 @@
         <div class="step-title">BVN — Bank Verification Number</div>
         <div class="step-desc">
           Link your bank identity for enhanced financial trust.
-          {% if not vp.nin_verified %}
+          {% if not is_employer and not vp.nin_verified %}
             Requires NIN verification first.
           {% elif vp.bvn_verified %}
             Verified on {{ vp.bvn_verified_at|date:"d M Y" }}.
@@ -273,7 +286,7 @@
       <div class="step-action">
         {% if vp.bvn_verified %}
           <span class="btn-verify btn-verify-done"><i class="fas fa-check"></i> Verified</span>
-        {% elif vp.nin_verified %}
+        {% elif is_employer or vp.nin_verified %}
           <a href="{% url 'verify:bvn' %}" class="btn-verify btn-verify-primary">
             <i class="fas fa-university"></i> Verify BVN
           </a>
@@ -284,8 +297,8 @@
     </div>
 
     {# CAC — artisans / employers only #}
-    <div class="step-card {% if not vp.bvn_verified %}blocked{% endif %}">
-      <div class="step-num {% if vp.cac_verified %}done{% elif vp.bvn_verified %}active{% else %}pending{% endif %}">
+    <div class="step-card {% if not is_employer and not vp.bvn_verified %}blocked{% endif %}">
+      <div class="step-num {% if vp.cac_verified %}done{% elif is_employer or vp.bvn_verified %}active{% else %}pending{% endif %}">
         {% if vp.cac_verified %}
           <i class="fas fa-check"></i>
         {% else %}
@@ -296,7 +309,7 @@
         <div class="step-title">CAC — Corporate Affairs Commission</div>
         <div class="step-desc">
           Register your business for the Trusted Business badge.
-          {% if not vp.bvn_verified %}
+          {% if not is_employer and not vp.bvn_verified %}
             Requires BVN verification first.
           {% elif vp.cac_verified %}
             Verified — {{ vp.cac_company_name }} (RC: {{ vp.cac_rc_number }})
@@ -306,7 +319,7 @@
       <div class="step-action">
         {% if vp.cac_verified %}
           <span class="btn-verify btn-verify-done"><i class="fas fa-check"></i> Verified</span>
-        {% elif vp.bvn_verified %}
+        {% elif is_employer or vp.bvn_verified %}
           <a href="{% url 'verify:cac' %}" class="btn-verify btn-verify-primary">
             <i class="fas fa-building"></i> Verify CAC
           </a>

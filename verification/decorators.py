@@ -86,3 +86,27 @@ class VerificationRequiredMixin:
             return redirect(redirect_name)
 
         return super().dispatch(request, *args, **kwargs)
+
+
+class EmployerVerificationRequiredMixin:
+    """
+    CBV mixin ensuring an employer has verified at least one of
+    NIN, BVN, or CAC before posting a job or digital gig.
+    """
+    verification_redirect_url = 'verify:dashboard'
+    verification_message = (
+        'Please verify your identity using your NIN, BVN, or CAC registration '
+        'before posting a job or digital gig.'
+    )
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            from django.contrib.auth.views import redirect_to_login
+            return redirect_to_login(request.get_full_path())
+
+        vp = _get_profile(request.user)
+        if not vp.can_post_job():
+            messages.warning(request, self.verification_message)
+            return redirect(self.verification_redirect_url)
+
+        return super().dispatch(request, *args, **kwargs)

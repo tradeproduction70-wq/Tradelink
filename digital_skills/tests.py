@@ -634,6 +634,10 @@ class DigitalGigFormViewTests(TestCase):
             user=self.emp_user,
             defaults={'company_name': 'Design Studio NG', 'state': 'lagos'},
         )
+        vp = self.emp_user.verification_profile
+        vp.nin_verified = True
+        vp.save(update_fields=['nin_verified'])
+        vp.recompute_level()
         self.client = Client(HTTP_HOST='127.0.0.1')
         self.client.force_login(self.emp_user)
 
@@ -727,6 +731,86 @@ class DigitalGigFormViewTests(TestCase):
         self.assertEqual(gig.budget_type, DigitalGig.BudgetType.HOURLY)
         self.assertEqual(gig.external_url, 'https://example.com/apply')
         self.assertEqual(list(gig.required_sub_skills.values_list('slug', flat=True)), ['proto-form-test'])
+
+
+class EmployerVerificationGateTests(TestCase):
+
+    def setUp(self):
+        self.emp_user = User.objects.create_user(
+            username='gate_emp', email='gate_emp@test.ng', password='pass',
+            account_type='employer',
+        )
+        EmployerProfile.objects.update_or_create(
+            user=self.emp_user,
+            defaults={'company_name': 'Gate Test Co', 'state': 'lagos'},
+        )
+        self.client = Client(HTTP_HOST='127.0.0.1')
+        self.client.force_login(self.emp_user)
+
+    def _reset_verification(self):
+        vp = self.emp_user.verification_profile
+        vp.nin_verified = False
+        vp.bvn_verified = False
+        vp.cac_verified = False
+        vp.level = 0
+        vp.save()
+
+    def test_unverified_employer_blocked_from_job_and_gig_create(self):
+        self._reset_verification()
+        verify_url = reverse('verify:dashboard')
+
+        for url_name in ('digital:gig_create', 'marketplace:job_create'):
+            r_get = self.client.get(reverse(url_name))
+            self.assertRedirects(r_get, verify_url, fetch_redirect_response=False)
+
+            r_post = self.client.post(reverse(url_name), data={'title': 'Blocked Post'})
+            self.assertRedirects(r_post, verify_url, fetch_redirect_response=False)
+
+    def test_employer_can_access_any_verification_option_first(self):
+        self._reset_verification()
+        r_dash = self.client.get(reverse('verify:dashboard'))
+        self.assertEqual(r_dash.status_code, 200)
+        self.assertContains(r_dash, 'Verification required to post jobs')
+        self.assertNotContains(r_dash, 'Requires NIN verification first.')
+        self.assertNotContains(r_dash, 'Requires BVN verification first.')
+        self.assertNotContains(r_dash, 'class="btn-verify btn-verify-locked"')
+        self.assertContains(r_dash, 'Verify NIN')
+        self.assertContains(r_dash, 'Verify BVN')
+        self.assertContains(r_dash, 'Verify CAC')
+
+        # Employers can visit NIN, BVN, and CAC verification directly without sequential lock
+        self.assertEqual(self.client.get(reverse('verify:nin')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('verify:bvn')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('verify:cac')).status_code, 200)
+
+    def test_any_single_verification_unlocks_job_and_gig_create(self):
+        for flag in ('nin_verified', 'bvn_verified', 'cac_verified'):
+            self._reset_verification()
+            vp = self.emp_user.verification_profile
+            setattr(vp, flag, True)
+            vp.recompute_level()
+            vp.save(update_fields=[flag, 'level'])
+
+            self.assertEqual(self.client.get(reverse('digital:gig_create')).status_code, 200, msg=flag)
+            self.assertEqual(self.client.get(reverse('marketplace:job_create')).status_code, 200, msg=flag)
+
+    def test_worker_still_requires_sequential_verification(self):
+        worker_user = User.objects.create_user(
+            username='seq_worker', email='seq_worker@test.ng', password='pass',
+            account_type='worker',
+        )
+        client = Client(HTTP_HOST='127.0.0.1')
+        client.force_login(worker_user)
+        self.assertRedirects(
+            client.get(reverse('verify:bvn')),
+            reverse('verify:nin'),
+            fetch_redirect_response=False,
+        )
+        self.assertRedirects(
+            client.get(reverse('verify:cac')),
+            reverse('verify:bvn'),
+            fetch_redirect_response=False,
+        )
 
 
 
