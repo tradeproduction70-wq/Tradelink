@@ -1155,7 +1155,7 @@ body.dash-noscroll {
     </div>
     <div class="dash-mobile-meta">
       <div class="dash-mobile-name">{{ request.user.get_full_name|default:request.user.username }}</div>
-      <div class="dash-mobile-sub">{{ profile.primary_category.name|default:"Digital Worker" }}</div>
+      <div class="dash-mobile-sub">{% if profile.primary_category %}{{ profile.primary_category.name }}{% else %}Digital Worker{% endif %}</div>
     </div>
   </div>
   <div class="dash-mobile-actions">
@@ -1200,7 +1200,7 @@ body.dash-noscroll {
       </div>
       <div style="min-width:0;">
         <div class="sidebar-name">{{ request.user.get_full_name|default:request.user.username }}</div>
-        <div class="sidebar-trade">{{ profile.primary_category.name|default:"Digital Worker" }}</div>
+        <div class="sidebar-trade">{% if profile.primary_category %}{{ profile.primary_category.name }}{% else %}Digital Worker{% endif %}</div>
       </div>
     </div>
 

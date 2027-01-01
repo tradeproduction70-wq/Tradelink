@@ -2,7 +2,7 @@
 {% load static humanize %}
 
 {% block title %}{{ profile.user.get_full_name|default:profile.user.username }} — Digital Worker Profile{% endblock %}
-{% block meta_description %}{{ profile.user.get_full_name|default:profile.user.username }} — {{ profile.headline|default:profile.primary_category.name|default:"Digital Specialist" }} in {{ profile.get_state_display|default:"Nigeria" }} on TradeLink NG.{% endblock %}
+{% block meta_description %}{{ profile.user.get_full_name|default:profile.user.username }} — {% if profile.headline %}{{ profile.headline }}{% elif profile.primary_category %}{{ profile.primary_category.name }}{% else %}Digital Specialist{% endif %} in {{ profile.get_state_display|default:"Nigeria" }} on TradeLink NG.{% endblock %}
 {% block og_title %}{{ profile.user.get_full_name|default:profile.user.username }} — {{ profile.headline|default:"Digital Specialist" }} | TradeLink NG{% endblock %}
 {% block og_image %}{% if profile.user.image %}{{ request.scheme }}://{{ request.get_host }}{{ profile.user.image.url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
 

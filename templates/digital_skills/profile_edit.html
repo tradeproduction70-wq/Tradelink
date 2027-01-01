@@ -352,57 +352,221 @@
   .pe-label span.opt { color: var(--text-3); font-weight: 400; font-size: 0.78rem; }
   .pe-char-count { font-size: 0.75rem; color: var(--text-3); font-weight: 400; }
 
-  .pe-control {
+  .pe-control,
+  .pe-section-card .form-control,
+  .pe-section-card .form-select,
+  .pe-section-card select,
+  .pe-section-card textarea {
     width: 100%;
+    min-height: 46px;
     padding: 11px 14px;
-    background: var(--bg-base);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--r-md);
+    background-color: var(--bg-base);
+    border: 1.5px solid var(--border-subtle);
+    border-radius: 12px;
     color: var(--text-1);
-    font-size: 0.9rem;
+    font-size: 0.92rem;
+    font-weight: 500;
     font-family: 'Outfit', sans-serif;
     box-sizing: border-box;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    appearance: none;
+    -webkit-appearance: none;
+    outline: none;
   }
-  .pe-control:focus {
+  .pe-control::placeholder,
+  .pe-section-card .form-control::placeholder,
+  .pe-section-card textarea::placeholder {
+    color: var(--text-3);
+    font-weight: 400;
+  }
+  .pe-control:hover,
+  .pe-section-card .form-control:hover,
+  .pe-section-card .form-select:hover,
+  .pe-section-card select:hover,
+  .pe-section-card textarea:hover {
+    border-color: var(--pe-indigo-line);
+    background-color: var(--bg-card);
+  }
+  .pe-control:focus,
+  .pe-section-card .form-control:focus,
+  .pe-section-card .form-select:focus,
+  .pe-section-card select:focus,
+  .pe-section-card textarea:focus {
     outline: none;
     border-color: var(--pe-indigo);
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    background-color: var(--bg-card);
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.14);
+  }
+  .pe-section-card textarea,
+  .pe-section-card textarea.form-control {
+    min-height: 132px;
+    line-height: 1.6;
+    resize: vertical;
+  }
+
+  /* Custom polished select dropdowns (Primary Category, Experience Level, State, Availability, Engagement) */
+  .pe-select-wrap {
+    position: relative;
+    width: 100%;
+  }
+  .pe-select-wrap::after {
+    content: '';
+    position: absolute;
+    right: 15px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid var(--pe-indigo);
+    border-bottom: 2px solid var(--pe-indigo);
+    transform: translateY(-65%) rotate(45deg);
+    pointer-events: none;
+    transition: transform 0.18s ease, border-color 0.18s ease;
+  }
+  .pe-select-wrap:focus-within::after {
+    transform: translateY(-35%) rotate(-135deg);
+  }
+  .pe-select-wrap .pe-select-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--pe-indigo);
+    font-size: 0.9rem;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.85;
+  }
+  .pe-section-card select,
+  .pe-section-card .form-select,
+  .pe-section-card select.pe-control {
+    padding-right: 42px;
+    cursor: pointer;
+    line-height: 1.35;
+  }
+  .pe-select-wrap.has-icon select,
+  .pe-select-wrap.has-icon .form-select {
+    padding-left: 40px;
+  }
+  .pe-section-card select option {
+    background: var(--bg-card);
+    color: var(--text-1);
+    padding: 10px 12px;
+  }
+  [data-theme="dark"] .pe-control,
+  [data-theme="dark"] .pe-section-card .form-control,
+  [data-theme="dark"] .pe-section-card .form-select,
+  [data-theme="dark"] .pe-section-card select,
+  [data-theme="dark"] .pe-section-card textarea {
+    background-color: #161B28;
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #F8FAFC;
+  }
+  [data-theme="dark"] .pe-control:focus,
+  [data-theme="dark"] .pe-section-card .form-control:focus,
+  [data-theme="dark"] .pe-section-card .form-select:focus,
+  [data-theme="dark"] .pe-section-card select:focus,
+  [data-theme="dark"] .pe-section-card textarea:focus {
+    background-color: #1A2133;
+    border-color: #818CF8;
+    box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.18);
+  }
+  [data-theme="dark"] .pe-section-card select option {
+    background: #111520;
+    color: #F8FAFC;
+  }
+  [data-theme="dark"] .pe-select-wrap::after {
+    border-color: #818CF8;
+  }
+
+  /* Icon-prefixed text/number inputs */
+  .pe-input-wrap {
+    position: relative;
+    width: 100%;
+  }
+  .pe-input-wrap .pe-input-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-3);
+    font-size: 0.88rem;
+    pointer-events: none;
+    z-index: 1;
+    transition: color 0.18s ease;
+  }
+  .pe-input-wrap:focus-within .pe-input-icon {
+    color: var(--pe-indigo);
+  }
+  .pe-section-card .pe-input-wrap input.form-control,
+  .pe-section-card .pe-input-wrap input {
+    padding-left: 40px;
   }
 
   /* Prefix input (₦) */
   .pe-prefix-box {
     display: flex;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--r-md);
+    align-items: stretch;
+    border: 1.5px solid var(--border-subtle);
+    border-radius: 12px;
     overflow: hidden;
-    background: var(--bg-base);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    background-color: var(--bg-base);
+    min-height: 46px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  }
+  .pe-prefix-box:hover {
+    border-color: var(--pe-indigo-line);
+    background-color: var(--bg-card);
   }
   .pe-prefix-box:focus-within {
     border-color: var(--pe-indigo);
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    background-color: var(--bg-card);
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.14);
   }
   .pe-prefix-tag {
-    padding: 11px 14px;
-    background: var(--surface-1);
-    border-right: 1px solid var(--border-subtle);
-    color: var(--text-2);
-    font-weight: 700;
-    font-size: 0.9rem;
+    padding: 0 15px;
+    background: var(--pe-indigo-soft);
+    border-right: 1px solid var(--pe-indigo-line);
+    color: var(--pe-indigo);
+    font-weight: 800;
+    font-size: 0.95rem;
     display: flex;
     align-items: center;
     user-select: none;
   }
-  .pe-prefix-box input {
+  .pe-section-card .pe-prefix-box input.form-control,
+  .pe-section-card .pe-prefix-box input,
+  [data-theme="dark"] .pe-section-card .pe-prefix-box input.form-control,
+  [data-theme="dark"] .pe-section-card .pe-prefix-box input {
     flex: 1;
+    min-width: 0;
+    min-height: 44px;
     border: none;
+    border-radius: 0;
     outline: none;
-    padding: 11px 14px;
-    background: transparent;
+    box-shadow: none;
+    padding: 10px 14px;
+    background-color: transparent;
     color: var(--text-1);
-    font-size: 0.9rem;
+    font-size: 0.92rem;
+    font-weight: 500;
     font-family: 'Outfit', sans-serif;
+  }
+  [data-theme="dark"] .pe-prefix-box {
+    background-color: #161B28;
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+  [data-theme="dark"] .pe-prefix-box:focus-within {
+    background-color: #1A2133;
+    border-color: #818CF8;
+    box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.18);
+  }
+  .pe-section-card .pe-prefix-box input.form-control:focus,
+  [data-theme="dark"] .pe-section-card .pe-prefix-box input.form-control:focus {
+    box-shadow: none;
+    background-color: transparent;
+    border: none;
   }
 
   /* Help & Error */
@@ -789,14 +953,17 @@
             <label class="pe-label" for="id_primary_category">
               <span>Primary Discipline / Category <span class="req">*</span></span>
             </label>
-            <select name="primary_category" id="id_primary_category" class="pe-control" onchange="onCategoryChange(this.value)">
-              <option value="">— Select Primary Category —</option>
-              {% for cat in categories %}
-                <option value="{{ cat.pk }}" {% if form.primary_category.value == cat.pk|stringformat:'s' %}selected{% endif %}>
-                  {{ cat.name }}
-                </option>
-              {% endfor %}
-            </select>
+            <div class="pe-select-wrap has-icon">
+              <i class="fas fa-layer-group pe-select-icon" aria-hidden="true"></i>
+              <select name="primary_category" id="id_primary_category" class="pe-control" onchange="onCategoryChange(this.value)">
+                <option value="">— Select Primary Category —</option>
+                {% for cat in categories %}
+                  <option value="{{ cat.pk }}" {% if form.primary_category.value|stringformat:'s' == cat.pk|stringformat:'s' %}selected{% endif %}>
+                    {{ cat.name }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
             {% if form.primary_category.errors %}
               <div class="pe-error"><i class="fas fa-exclamation-circle"></i> {{ form.primary_category.errors.0 }}</div>
             {% endif %}
@@ -838,7 +1005,11 @@
               <label class="pe-label" for="id_experience_level">
                 <span>Experience Level <span class="req">*</span></span>
               </label>
-              {{ form.experience_level }}
+              <div class="pe-select-wrap has-icon">
+                <i class="fas fa-signal pe-select-icon" aria-hidden="true"></i>
+                {{ form.experience_level }}
+              </div>
+              <div class="pe-help">Select the seniority tier that best matches your track record.</div>
               {% if form.experience_level.errors %}
                 <div class="pe-error"><i class="fas fa-exclamation-circle"></i> {{ form.experience_level.errors.0 }}</div>
               {% endif %}
@@ -848,7 +1019,11 @@
               <label class="pe-label" for="id_years_experience">
                 <span>Years of Experience</span>
               </label>
-              {{ form.years_experience }}
+              <div class="pe-input-wrap">
+                <i class="fas fa-calendar-check pe-input-icon" aria-hidden="true"></i>
+                {{ form.years_experience }}
+              </div>
+              <div class="pe-help">Total years working professionally in your field.</div>
               {% if form.years_experience.errors %}
                 <div class="pe-error"><i class="fas fa-exclamation-circle"></i> {{ form.years_experience.errors.0 }}</div>
               {% endif %}
@@ -903,7 +1078,11 @@
               <label class="pe-label" for="id_state">
                 <span>State (Nigeria)</span>
               </label>
-              {{ form.state }}
+              <div class="pe-select-wrap has-icon">
+                <i class="fas fa-map-marker-alt pe-select-icon" aria-hidden="true"></i>
+                {{ form.state }}
+              </div>
+              <div class="pe-help">Choose the state you are currently based in.</div>
               {% if form.state.errors %}
                 <div class="pe-error"><i class="fas fa-exclamation-circle"></i> {{ form.state.errors.0 }}</div>
               {% endif %}
@@ -913,7 +1092,11 @@
               <label class="pe-label" for="id_lga">
                 <span>Local Govt Area (LGA) / City</span>
               </label>
-              {{ form.lga }}
+              <div class="pe-input-wrap">
+                <i class="fas fa-city pe-input-icon" aria-hidden="true"></i>
+                {{ form.lga }}
+              </div>
+              <div class="pe-help">E.g., Ikeja, Lekki, Wuse, or Port Harcourt.</div>
               {% if form.lga.errors %}
                 <div class="pe-error"><i class="fas fa-exclamation-circle"></i> {{ form.lga.errors.0 }}</div>
               {% endif %}
@@ -949,7 +1132,10 @@
               <label class="pe-label" for="id_availability">
                 <span>Availability Status <span class="req">*</span></span>
               </label>
-              {{ form.availability }}
+              <div class="pe-select-wrap has-icon">
+                <i class="fas fa-circle-dot pe-select-icon" aria-hidden="true"></i>
+                {{ form.availability }}
+              </div>
               {% if form.availability.errors %}
                 <div class="pe-error"><i class="fas fa-exclamation-circle"></i> {{ form.availability.errors.0 }}</div>
               {% endif %}
@@ -959,7 +1145,10 @@
               <label class="pe-label" for="id_employment_preference">
                 <span>Work Engagement Type</span>
               </label>
-              {{ form.employment_preference }}
+              <div class="pe-select-wrap has-icon">
+                <i class="fas fa-briefcase pe-select-icon" aria-hidden="true"></i>
+                {{ form.employment_preference }}
+              </div>
               {% if form.employment_preference.errors %}
                 <div class="pe-error"><i class="fas fa-exclamation-circle"></i> {{ form.employment_preference.errors.0 }}</div>
               {% endif %}
