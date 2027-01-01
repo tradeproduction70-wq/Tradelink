@@ -473,6 +473,80 @@ def extract_text_from_cv_bytes(file_bytes: bytes, filename: str) -> Tuple[str, s
     raise ValueError(f'Unsupported CV file format: {ext or "unknown"}')
 
 
+def _parse_cloudinary_url(url: str) -> Optional[Tuple[str, str, str]]:
+    """
+    Extract (resource_type, delivery_type, public_id) from a res.cloudinary.com URL.
+    Returns None if the URL is not a recognized Cloudinary delivery URL.
+    """
+    from urllib.parse import unquote, urlsplit
+
+    parts = urlsplit(url)
+    if parts.netloc.lower() != 'res.cloudinary.com':
+        return None
+
+    m = re.match(
+        r'^/[^/]+/(?P<resource_type>image|raw|video)/(?P<delivery_type>upload|private|authenticated)/(?:v\d+/)?(?P<public_id>.+)$',
+        parts.path,
+    )
+    if not m:
+        return None
+
+    return (
+        m.group('resource_type'),
+        m.group('delivery_type'),
+        unquote(m.group('public_id')),
+    )
+
+
+def _fetch_cloudinary_private_url(url: str) -> Optional[bytes]:
+    """
+    Download a Cloudinary asset via the signed API download endpoint so files
+    remain readable even when public PDF/raw delivery returns 401 Unauthorized.
+    """
+    parsed = _parse_cloudinary_url(url)
+    if not parsed:
+        return None
+
+    resource_type, delivery_type, public_id = parsed
+    cl_cfg = getattr(settings, 'CLOUDINARY_STORAGE', {}) or {}
+    cloud_name = cl_cfg.get('CLOUD_NAME') or os.environ.get('CLOUDINARY_CLOUD_NAME', '')
+    api_key = cl_cfg.get('API_KEY') or os.environ.get('CLOUDINARY_API_KEY', '')
+    api_secret = cl_cfg.get('API_SECRET') or os.environ.get('CLOUDINARY_API_SECRET', '')
+
+    if not all([cloud_name, api_key, api_secret]):
+        return None
+
+    try:
+        import time
+        import requests
+        from cloudinary.utils import private_download_url
+
+        if resource_type == 'raw':
+            pid, fmt = public_id, ''
+        else:
+            pid, ext = os.path.splitext(public_id)
+            fmt = ext.lstrip('.')
+
+        signed_url = private_download_url(
+            pid,
+            fmt,
+            resource_type=resource_type,
+            type=delivery_type,
+            expires_at=int(time.time()) + 300,
+            cloud_name=cloud_name,
+            api_key=api_key,
+            api_secret=api_secret,
+        )
+        resp = requests.get(signed_url, timeout=(8, 30))
+        resp.raise_for_status()
+        if resp.content:
+            return resp.content
+    except Exception as exc:
+        logger.warning('Signed Cloudinary download failed for %s: %s', url, exc)
+
+    return None
+
+
 def read_cv_file_bytes(cv_upload) -> Tuple[bytes, str]:
     """
     Read raw bytes from a CVUpload instance regardless of storage backend
@@ -490,8 +564,21 @@ def read_cv_file_bytes(cv_upload) -> Tuple[bytes, str]:
     url = getattr(cv_upload.cv_file, 'url', None)
     if url and url.startswith(('http://', 'https://')):
         import requests
-        resp = requests.get(url, timeout=(8, 30))
-        resp.raise_for_status()
-        return resp.content, filename
+
+        try:
+            resp = requests.get(url, timeout=(8, 30))
+            resp.raise_for_status()
+            return resp.content, filename
+        except requests.HTTPError as exc:
+            status_code = exc.response.status_code if exc.response is not None else None
+            if status_code in (401, 403):
+                logger.info(
+                    'Public fetch returned HTTP %s for %s; trying signed Cloudinary download.',
+                    status_code, url,
+                )
+                signed_bytes = _fetch_cloudinary_private_url(url)
+                if signed_bytes:
+                    return signed_bytes, filename
+            raise
 
     raise FileNotFoundError(f'Could not read CV file for CVUpload {cv_upload.pk}')

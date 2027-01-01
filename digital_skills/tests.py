@@ -425,7 +425,10 @@ class CVUploadOCRAndRecommendationTests(TestCase):
         fake_scan = SimpleUploadedFile('scan_cv.png', b'\x89PNG\r\n\x1a\nfake', content_type='image/png')
         with patch('digital_skills.views._dispatch_cv_processing') as mock_dispatch:
             from digital_skills.tasks import process_cv_upload
-            mock_dispatch.side_effect = lambda pk: process_cv_upload(pk) and False
+            mock_dispatch.side_effect = (
+                lambda pk, file_bytes=None, filename=None:
+                process_cv_upload(pk, file_bytes=file_bytes, filename=filename) and False
+            )
             r_post = client.post(reverse('digital:cv_upload'), data={'cv_file': fake_scan})
 
         self.assertEqual(r_post.status_code, 302)

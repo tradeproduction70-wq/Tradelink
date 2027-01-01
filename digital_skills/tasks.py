@@ -162,11 +162,15 @@ def recompute_all_digital_embeddings_task() -> None:
 #  CV OCR EXTRACTION & RECOMMENDATION TASKS
 # ──────────────────────────────────────────────────────────────────────────────
 
-def process_cv_upload(cv_upload_id: str) -> bool:
+def process_cv_upload(
+    cv_upload_id: str,
+    file_bytes: bytes = None,
+    filename: str = None,
+) -> bool:
     """
     Synchronous pipeline executed by `parse_cv_and_recommend_task` (or inline
     when Celery workers are offline):
-      1. Read uploaded CV bytes from storage
+      1. Read uploaded CV bytes from in-memory buffer (when provided) or storage
       2. Extract text via PyMuPDF / python-docx / RapidOCR / Gemini Vision
       3. Parse structured skills, category, experience, education, links
       4. Score active gigs against CV text & skills for instant recommendations
@@ -198,8 +202,11 @@ def process_cv_upload(cv_upload_id: str) -> bool:
     )
 
     try:
-        file_bytes, filename = read_cv_file_bytes(cv_obj)
-        raw_text, extraction_method = extract_text_from_cv_bytes(file_bytes, filename)
+        if file_bytes:
+            resolved_name = filename or cv_obj.original_filename or 'cv.pdf'
+        else:
+            file_bytes, resolved_name = read_cv_file_bytes(cv_obj)
+        raw_text, extraction_method = extract_text_from_cv_bytes(file_bytes, resolved_name)
 
         if not raw_text or len(raw_text.strip()) < 20:
             CVUpload.objects.filter(pk=cv_upload_id).update(

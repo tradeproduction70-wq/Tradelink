@@ -925,10 +925,16 @@ def _build_cv_apply_form(profile: DigitalWorkerProfile, cv_upload) -> CVApplyPro
     return CVApplyProfileForm(initial=initial)
 
 
-def _dispatch_cv_processing(cv_upload_id: str) -> bool:
+def _dispatch_cv_processing(
+    cv_upload_id: str,
+    file_bytes: bytes = None,
+    filename: str = None,
+) -> bool:
     """
     Queue CV OCR & recommendation in Celery when a worker is listening;
-    otherwise run synchronously in-process so uploads never hang in pending state.
+    otherwise run synchronously in-process using the already-uploaded bytes
+    (avoiding a redundant remote storage download) so uploads never hang
+    in pending state or fail on restricted Cloudinary delivery URLs.
     Returns True if queued asynchronously, False if executed inline.
     """
     from digital_skills.tasks import parse_cv_and_recommend_task, process_cv_upload
@@ -941,7 +947,7 @@ def _dispatch_cv_processing(cv_upload_id: str) -> bool:
     except Exception as exc:
         logger.info('Celery worker unreachable (%s); processing CV inline.', exc)
 
-    process_cv_upload(cv_upload_id)
+    process_cv_upload(cv_upload_id, file_bytes=file_bytes, filename=filename)
     return False
 
 
@@ -977,6 +983,18 @@ class CVUploadView(DigitalWorkerRequiredMixin, View):
             return self._render_page(request, profile, form)
 
         uploaded = form.cleaned_data['cv_file']
+        file_bytes = None
+        try:
+            file_bytes = uploaded.read()
+        except Exception as exc:
+            logger.info('Could not pre-read uploaded CV bytes (%s).', exc)
+        finally:
+            if hasattr(uploaded, 'seek'):
+                try:
+                    uploaded.seek(0)
+                except Exception:
+                    pass
+
         cv_obj, created = CVUpload.objects.get_or_create(
             worker=profile,
             defaults={
@@ -1003,7 +1021,11 @@ class CVUploadView(DigitalWorkerRequiredMixin, View):
                 except Exception:
                     pass
 
-        queued_async = _dispatch_cv_processing(str(cv_obj.pk))
+        queued_async = _dispatch_cv_processing(
+            str(cv_obj.pk),
+            file_bytes=file_bytes,
+            filename=uploaded.name,
+        )
         if queued_async:
             messages.info(request, 'CV uploaded! Scanning with OCR and generating recommendations...')
         else:
