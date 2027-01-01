@@ -135,6 +135,13 @@
         {% if subscription and subscription.plan.price_monthly_ngn > 0 %}Manage Plan{% else %}Upgrade Plan{% endif %}
       </a>
     </div>
+
+    <form method="post" action="{% url 'signout' %}" class="ed-signout-form">
+      {% csrf_token %}
+      <button type="submit" class="ed-nav-link ed-signout-btn">
+        <i class="fas fa-sign-out-alt"></i> Sign Out
+      </button>
+    </form>
   </aside>
 
   <!-- ═══════════════════════════════════════════════════════════

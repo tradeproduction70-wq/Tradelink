@@ -233,6 +233,37 @@
   margin: 2px 0 8px;
 }
 
+.ed-signout-form {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ed-border);
+  flex-shrink: 0;
+}
+
+.ed-signout-btn {
+  width: 100%;
+  background: var(--ed-danger-soft);
+  border: 1px solid rgba(220, 38, 38, 0.22);
+  color: var(--ed-danger);
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+}
+
+.ed-signout-btn i {
+  color: var(--ed-danger);
+}
+
+.ed-signout-btn:hover {
+  background: rgba(220, 38, 38, 0.16);
+  color: var(--ed-danger);
+  border-color: rgba(220, 38, 38, 0.38);
+}
+
+.ed-signout-btn:hover i {
+  color: var(--ed-danger);
+}
+
 /* ── Main Content ───────────────────────────────────────────────────── */
 .ed-main {
   padding: clamp(22px, 3.2vw, 38px) clamp(16px, 3.5vw, 44px) 68px;
@@ -940,6 +971,8 @@
     width: 264px;
     height: calc(100vh - var(--nav-h));
     height: calc(100dvh - var(--nav-h));
+    padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+    -webkit-overflow-scrolling: touch;
     z-index: 910;
     transition: left 0.25s ease;
     box-shadow: var(--ed-shadow-hover);

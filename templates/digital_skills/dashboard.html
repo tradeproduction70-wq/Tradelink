@@ -319,6 +319,20 @@ body.dash-noscroll {
   margin: 10px 12px;
 }
 .sidebar-spacer { flex: 1; }
+.sidebar-signout-form { padding: 4px 0; flex-shrink: 0; }
+.sidebar-signout-btn {
+  width: 100%;
+  background: rgba(244, 63, 94, 0.08);
+  border: 1px solid rgba(244, 63, 94, 0.24);
+  cursor: pointer;
+  text-align: left;
+  color: var(--dg-rose);
+  font-family: inherit;
+  font-weight: 600;
+}
+.sidebar-signout-btn i { color: var(--dg-rose); opacity: 1; }
+.sidebar-signout-btn:hover { background: rgba(244, 63, 94, 0.16); color: var(--dg-rose); border-color: rgba(244, 63, 94, 0.42); }
+.sidebar-signout-btn:hover i { color: var(--dg-rose); }
 
 /* ── Main content ─────────────────────────────────────────────────────── */
 .dash-main {
@@ -973,7 +987,8 @@ body.dash-noscroll {
     transform: translateX(-100%);
     visibility: hidden;
     pointer-events: none;
-    padding: 20px 16px 40px;
+    padding: 20px 16px calc(44px + env(safe-area-inset-bottom, 0px));
+    -webkit-overflow-scrolling: touch;
   }
   .dash-sidebar.open {
     transform: translateX(0);
@@ -1281,11 +1296,11 @@ body.dash-noscroll {
 
     <div class="sidebar-spacer"></div>
     <div class="sidebar-divider"></div>
-    <form method="post" action="{% url 'signout' %}" style="padding:4px 0;">
+    <form method="post" action="{% url 'signout' %}" class="sidebar-signout-form">
       {% csrf_token %}
-      <button type="submit" class="sidebar-link" style="width:100%;background:none;border:none;cursor:pointer;text-align:left;">
-        <i class="fas fa-sign-out-alt" style="color:var(--dg-rose);"></i>
-        <span style="color:var(--dg-rose);">Sign Out</span>
+      <button type="submit" class="sidebar-link sidebar-signout-btn">
+        <i class="fas fa-sign-out-alt"></i>
+        <span>Sign Out</span>
       </button>
     </form>
   </aside>

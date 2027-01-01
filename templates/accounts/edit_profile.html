@@ -75,12 +75,13 @@
     border-radius: var(--r-xl);
     padding: 36px;
     position: relative;
-    overflow: hidden;
+    overflow: visible;
   }
   .profile-card::before {
     content: '';
     position: absolute;
     inset: 0;
+    border-radius: inherit;
     background: radial-gradient(ellipse 60% 40% at 80% 0%, rgba(245,158,11,0.07) 0%, transparent 60%);
     pointer-events: none;
   }
@@ -259,17 +260,143 @@
     color: var(--text-3);
   }
 
-  /* Bank select */
-  .bank-select {
-    appearance: none;
-    -webkit-appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23F59E0B' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 14px center;
-    padding-right: 36px;
-    cursor: pointer;
+  /* Searchable bank picker */
+  .bank-picker {
+    position: relative;
+    width: 100%;
   }
-  .bank-select option { background: #111520; color: var(--text-1); }
+  .bank-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .bank-search-icon {
+    position: absolute;
+    left: 14px;
+    color: var(--text-3);
+    font-size: 0.88rem;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .bank-search-input {
+    padding-left: 40px;
+    padding-right: 64px;
+    cursor: text;
+    text-overflow: ellipsis;
+  }
+  .bank-clear-btn {
+    position: absolute;
+    right: 34px;
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 50%;
+    background: var(--surface-2);
+    color: var(--text-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: var(--t);
+  }
+  .bank-clear-btn[hidden] { display: none; }
+  .bank-clear-btn:hover {
+    background: rgba(239,68,68,0.16);
+    color: #DC2626;
+  }
+  [data-theme="dark"] .bank-clear-btn:hover { color: #F87171; }
+  .bank-chevron {
+    position: absolute;
+    right: 14px;
+    color: var(--amber);
+    font-size: 0.72rem;
+    pointer-events: none;
+    transition: transform 0.2s ease;
+  }
+  .bank-picker.open .bank-chevron {
+    transform: rotate(180deg);
+  }
+  .bank-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+  }
+  .bank-dropdown[hidden] { display: none; }
+  .bank-dropdown-count {
+    padding: 7px 12px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--text-3);
+    background: var(--surface-1);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .bank-dropdown-list {
+    max-height: 240px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px;
+  }
+  .bank-option {
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 10px 12px;
+    border-radius: var(--r-sm);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.92rem;
+    color: var(--text-1);
+    transition: background 0.14s ease, color 0.14s ease;
+  }
+  .bank-option:hover,
+  .bank-option.highlighted {
+    background: var(--surface-2);
+    color: var(--amber);
+  }
+  .bank-option.selected {
+    background: var(--surface-1);
+    font-weight: 600;
+  }
+  .bank-option-name {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+  .bank-option-check {
+    color: var(--emerald);
+    font-size: 0.8rem;
+    flex-shrink: 0;
+  }
+  .bank-dropdown-empty {
+    padding: 16px 14px;
+    font-size: 0.86rem;
+    color: var(--text-3);
+    text-align: center;
+  }
+  .bank-dropdown-empty[hidden] { display: none; }
+  .bank-select-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
 
   /* Real-time resolve box */
   .resolve-box {
@@ -513,12 +640,48 @@
             <input type="hidden" name="bank_name"      id="hidden-bank-name">
 
             <div class="form-grid">
-              <!-- Bank Select -->
+              <!-- Bank Search & Select -->
               <div class="field-group full-col">
-                <label for="id_bank_code">Bank</label>
-                <select name="bank_code" id="id_bank_code" class="field-input bank-select">
-                  <option value="">Loading banks…</option>
-                </select>
+                <label for="bank-search-input">Bank</label>
+                <div class="bank-picker" id="bank-picker">
+                  <div class="bank-search-wrap">
+                    <i class="fas fa-search bank-search-icon" aria-hidden="true"></i>
+                    <input
+                      type="text"
+                      id="bank-search-input"
+                      class="field-input bank-search-input"
+                      placeholder="Loading banks…"
+                      autocomplete="off"
+                      role="combobox"
+                      aria-expanded="false"
+                      aria-controls="bank-dropdown-list"
+                      aria-autocomplete="list"
+                      disabled
+                    >
+                    <button
+                      type="button"
+                      class="bank-clear-btn"
+                      id="bank-clear-btn"
+                      aria-label="Clear bank selection"
+                      title="Clear bank"
+                      hidden
+                    >
+                      <i class="fas fa-times"></i>
+                    </button>
+                    <i class="fas fa-chevron-down bank-chevron" aria-hidden="true"></i>
+                  </div>
+                  <div class="bank-dropdown" id="bank-dropdown" hidden>
+                    <div class="bank-dropdown-count" id="bank-dropdown-count"></div>
+                    <div class="bank-dropdown-list" id="bank-dropdown-list" role="listbox"></div>
+                    <div class="bank-dropdown-empty" id="bank-dropdown-empty" hidden>
+                      No bank matching "<span id="bank-empty-query"></span>"
+                    </div>
+                  </div>
+                  <select name="bank_code" id="id_bank_code" class="bank-select-hidden" tabindex="-1" aria-hidden="true">
+                    <option value="">Loading banks…</option>
+                  </select>
+                </div>
+                <span class="field-hint">Type your bank's name (e.g. Access, GTBank, Kuda, OPay, Zenith) and choose it from the list.</span>
               </div>
 
               <!-- Account Number -->
@@ -616,35 +779,282 @@
     });
   }
 
-  /* ── BANK ACCOUNT: LOAD BANK LIST ──────────────────────────────────── */
-  const bankSelect     = document.getElementById('id_bank_code');
-  const acctInput      = document.getElementById('id_account_number');
-  const resolveBox     = document.getElementById('resolve-box');
-  const resolveText    = document.getElementById('resolve-text');
-  const resolveSpinner = document.getElementById('resolve-spinner');
-  const saveBankBtn    = document.getElementById('save-bank-btn');
-  const hiddenAcctName = document.getElementById('hidden-account-name');
-  const hiddenBankName = document.getElementById('hidden-bank-name');
+  /* ── BANK ACCOUNT: SEARCHABLE BANK LIST ────────────────────────────── */
+  const bankForm        = document.getElementById('bank-form');
+  const bankPicker      = document.getElementById('bank-picker');
+  const bankSearchInput = document.getElementById('bank-search-input');
+  const bankClearBtn    = document.getElementById('bank-clear-btn');
+  const bankDropdown    = document.getElementById('bank-dropdown');
+  const bankCount       = document.getElementById('bank-dropdown-count');
+  const bankListEl      = document.getElementById('bank-dropdown-list');
+  const bankEmptyEl     = document.getElementById('bank-dropdown-empty');
+  const bankEmptyQuery  = document.getElementById('bank-empty-query');
+  const bankSelect      = document.getElementById('id_bank_code');
+  const acctInput       = document.getElementById('id_account_number');
+  const resolveBox      = document.getElementById('resolve-box');
+  const resolveText     = document.getElementById('resolve-text');
+  const resolveSpinner  = document.getElementById('resolve-spinner');
+  const saveBankBtn     = document.getElementById('save-bank-btn');
+  const hiddenAcctName  = document.getElementById('hidden-account-name');
+  const hiddenBankName  = document.getElementById('hidden-bank-name');
+
+  let allBanks = [];
+  let filteredBanks = [];
+  let highlightedIndex = -1;
+  let selectedBank = null;
+
+  function normalizeBankText(str) {
+    return String(str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  }
+
+  function updateClearBtn() {
+    if (!bankClearBtn || !bankSearchInput) return;
+    bankClearBtn.hidden = !bankSearchInput.value;
+  }
+
+  function openBankDropdown() {
+    if (!bankPicker || !bankDropdown || !bankSearchInput || bankSearchInput.disabled) return;
+    bankPicker.classList.add('open');
+    bankDropdown.hidden = false;
+    bankSearchInput.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeBankDropdown() {
+    if (!bankPicker || !bankDropdown || !bankSearchInput) return;
+    bankPicker.classList.remove('open');
+    bankDropdown.hidden = true;
+    bankSearchInput.setAttribute('aria-expanded', 'false');
+    highlightedIndex = -1;
+  }
+
+  function updateHighlight() {
+    if (!bankListEl) return;
+    const items = bankListEl.querySelectorAll('.bank-option');
+    items.forEach((el, idx) => {
+      el.classList.toggle('highlighted', idx === highlightedIndex);
+      if (idx === highlightedIndex) {
+        el.scrollIntoView({ block: 'nearest' });
+      }
+    });
+  }
+
+  function selectBank(bank, triggerResolve) {
+    selectedBank = bank;
+    if (bankSelect) bankSelect.value = bank.code;
+    if (hiddenBankName) hiddenBankName.value = bank.name;
+    if (bankSearchInput) bankSearchInput.value = bank.name;
+    updateClearBtn();
+    closeBankDropdown();
+    if (triggerResolve) {
+      clearTimeout(resolveTimer);
+      resolveTimer = setTimeout(tryResolve, 150);
+    }
+  }
+
+  function clearSelectedBank(clearInput) {
+    selectedBank = null;
+    if (bankSelect) bankSelect.value = '';
+    if (hiddenBankName) hiddenBankName.value = '';
+    if (clearInput && bankSearchInput) bankSearchInput.value = '';
+    updateClearBtn();
+    if (resolveBox) resolveBox.className = 'resolve-box';
+    if (hiddenAcctName) hiddenAcctName.value = '';
+    if (saveBankBtn) saveBankBtn.disabled = true;
+  }
+
+  function renderBankOptions(query) {
+    if (!bankListEl || !bankEmptyEl || !bankCount) return;
+    const rawQuery = String(query || '').trim();
+    const lowerQuery = rawQuery.toLowerCase();
+    const normQuery = normalizeBankText(rawQuery);
+
+    filteredBanks = rawQuery
+      ? allBanks.filter(b =>
+          b.name.toLowerCase().includes(lowerQuery) ||
+          b.code.toLowerCase().includes(lowerQuery) ||
+          (normQuery && normalizeBankText(b.name).includes(normQuery))
+        )
+      : allBanks.slice();
+
+    bankListEl.textContent = '';
+    highlightedIndex = -1;
+
+    if (filteredBanks.length === 0) {
+      bankCount.hidden = true;
+      bankEmptyEl.hidden = false;
+      if (bankEmptyQuery) bankEmptyQuery.textContent = rawQuery;
+      return;
+    }
+
+    bankEmptyEl.hidden = true;
+    bankCount.hidden = false;
+    bankCount.textContent = rawQuery
+      ? `${filteredBanks.length} bank${filteredBanks.length === 1 ? '' : 's'} found`
+      : `${filteredBanks.length} banks available — type to filter`;
+
+    const frag = document.createDocumentFragment();
+    filteredBanks.forEach((b, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bank-option';
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', selectedBank && selectedBank.code === b.code ? 'true' : 'false');
+      if (selectedBank && selectedBank.code === b.code) btn.classList.add('selected');
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'bank-option-name';
+      nameSpan.textContent = b.name;
+      btn.appendChild(nameSpan);
+
+      if (selectedBank && selectedBank.code === b.code) {
+        const check = document.createElement('i');
+        check.className = 'fas fa-check bank-option-check';
+        check.setAttribute('aria-hidden', 'true');
+        btn.appendChild(check);
+      }
+
+      btn.addEventListener('mousedown', e => {
+        e.preventDefault();
+      });
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        selectBank(b, true);
+      });
+      btn.addEventListener('mouseenter', () => {
+        highlightedIndex = idx;
+        updateHighlight();
+      });
+
+      frag.appendChild(btn);
+    });
+    bankListEl.appendChild(frag);
+  }
 
   if (bankSelect) {
     fetch("{% url 'bank_list' %}", { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
       .then(r => r.json())
       .then(data => {
+        allBanks = (data.banks || [])
+          .filter(b => b && b.name && b.code)
+          .slice()
+          .sort((a, b) => a.name.localeCompare(b.name));
+
         bankSelect.innerHTML = '<option value="">— Select your bank —</option>';
-        (data.banks || []).forEach(b => {
+        allBanks.forEach(b => {
           const opt = document.createElement('option');
           opt.value = b.code;
           opt.textContent = b.name;
           opt.dataset.name = b.name;
-          {% if bank_account %}
-          if (b.code === '{{ bank_account.bank_code }}') opt.selected = true;
-          {% endif %}
           bankSelect.appendChild(opt);
         });
+
+        if (bankSearchInput) {
+          bankSearchInput.disabled = false;
+          bankSearchInput.placeholder = 'Search or select your bank…';
+        }
+
+        {% if bank_account %}
+        const savedCode = '{{ bank_account.bank_code|escapejs }}';
+        const matched = allBanks.find(b => b.code === savedCode);
+        if (matched) {
+          selectBank(matched, false);
+        }
+        {% endif %}
+
+        renderBankOptions(bankSearchInput ? bankSearchInput.value : '');
       })
       .catch(() => {
         bankSelect.innerHTML = '<option value="">Could not load banks — refresh page</option>';
+        if (bankSearchInput) {
+          bankSearchInput.disabled = true;
+          bankSearchInput.placeholder = 'Could not load banks — refresh page';
+        }
       });
+  }
+
+  if (bankSearchInput) {
+    bankSearchInput.addEventListener('focus', () => {
+      renderBankOptions(selectedBank && bankSearchInput.value === selectedBank.name ? '' : bankSearchInput.value);
+      openBankDropdown();
+    });
+
+    bankSearchInput.addEventListener('click', () => {
+      if (bankDropdown && bankDropdown.hidden) {
+        renderBankOptions(selectedBank && bankSearchInput.value === selectedBank.name ? '' : bankSearchInput.value);
+        openBankDropdown();
+      }
+    });
+
+    bankSearchInput.addEventListener('input', () => {
+      const val = bankSearchInput.value;
+      if (selectedBank && val !== selectedBank.name) {
+        clearSelectedBank(false);
+      }
+      updateClearBtn();
+      renderBankOptions(val);
+      openBankDropdown();
+    });
+
+    bankSearchInput.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (bankDropdown.hidden) {
+          renderBankOptions(selectedBank && bankSearchInput.value === selectedBank.name ? '' : bankSearchInput.value);
+          openBankDropdown();
+        }
+        if (filteredBanks.length > 0) {
+          highlightedIndex = (highlightedIndex + 1) % filteredBanks.length;
+          updateHighlight();
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!bankDropdown.hidden && filteredBanks.length > 0) {
+          highlightedIndex = (highlightedIndex - 1 + filteredBanks.length) % filteredBanks.length;
+          updateHighlight();
+        }
+      } else if (e.key === 'Enter') {
+        if (!bankDropdown.hidden) {
+          e.preventDefault();
+          if (highlightedIndex >= 0 && filteredBanks[highlightedIndex]) {
+            selectBank(filteredBanks[highlightedIndex], true);
+          } else if (filteredBanks.length === 1) {
+            selectBank(filteredBanks[0], true);
+          }
+        }
+      } else if (e.key === 'Escape') {
+        closeBankDropdown();
+        if (selectedBank) {
+          bankSearchInput.value = selectedBank.name;
+          updateClearBtn();
+        }
+      }
+    });
+  }
+
+  if (bankClearBtn) {
+    bankClearBtn.addEventListener('click', () => {
+      clearSelectedBank(true);
+      renderBankOptions('');
+      openBankDropdown();
+      if (bankSearchInput) bankSearchInput.focus();
+    });
+  }
+
+  document.addEventListener('click', e => {
+    if (bankPicker && !bankPicker.contains(e.target)) {
+      closeBankDropdown();
+    }
+  });
+
+  if (bankForm) {
+    bankForm.addEventListener('submit', e => {
+      if (!bankSelect || !bankSelect.value) {
+        e.preventDefault();
+        renderBankOptions(bankSearchInput ? bankSearchInput.value : '');
+        openBankDropdown();
+        if (bankSearchInput) bankSearchInput.focus();
+      }
+    });
   }
 
   /* ── REAL-TIME ACCOUNT RESOLVE ─────────────────────────────────────── */

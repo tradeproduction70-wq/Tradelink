@@ -91,6 +91,26 @@
 }
 .sidebar-divider { height: 1px; background: var(--border-subtle); margin: 10px 12px; }
 .sidebar-spacer { flex: 1; }
+.sidebar-signout-form { padding: 4px 0; flex-shrink: 0; }
+.sidebar-signout-btn {
+  width: 100%;
+  background: rgba(220,38,38,0.08);
+  border: 1px solid rgba(220,38,38,0.24);
+  cursor: pointer;
+  text-align: left;
+  color: #DC2626;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 600;
+}
+.sidebar-signout-btn i { color: #DC2626; opacity: 1; }
+.sidebar-signout-btn:hover { background: rgba(220,38,38,0.15); color: #B91C1C; border-color: rgba(220,38,38,0.4); }
+[data-theme="dark"] .sidebar-signout-btn {
+  background: rgba(248,113,113,0.12);
+  border-color: rgba(248,113,113,0.3);
+  color: #F87171;
+}
+[data-theme="dark"] .sidebar-signout-btn i { color: #F87171; }
+[data-theme="dark"] .sidebar-signout-btn:hover { background: rgba(248,113,113,0.2); color: #FCA5A5; }
 
 /* ── Main content ─────────────────────────────────────────────────────── */
 .dash-main {
@@ -467,6 +487,9 @@
   .dash-sidebar {
     position: fixed; left: -280px; top: var(--nav-h);
     width: 260px; height: calc(100vh - var(--nav-h));
+    height: calc(100dvh - var(--nav-h));
+    padding-bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+    -webkit-overflow-scrolling: touch;
     z-index: 800; transition: left 0.3s var(--ease);
     box-shadow: 4px 0 32px rgba(0,0,0,0.4);
   }
@@ -590,11 +613,11 @@
 
     <div class="sidebar-spacer"></div>
     <div class="sidebar-divider"></div>
-    <form method="post" action="{% url 'signout' %}" style="padding:4px 0;">
+    <form method="post" action="{% url 'signout' %}" class="sidebar-signout-form">
       {% csrf_token %}
-      <button type="submit" class="sidebar-link" style="width:100%;background:none;border:none;cursor:pointer;text-align:left;">
-        <i class="fas fa-sign-out-alt" style="color:rgba(239,68,68,0.7);"></i>
-        <span style="color:rgba(239,68,68,0.7);">Sign Out</span>
+      <button type="submit" class="sidebar-link sidebar-signout-btn">
+        <i class="fas fa-sign-out-alt"></i>
+        <span>Sign Out</span>
       </button>
     </form>
   </aside>
